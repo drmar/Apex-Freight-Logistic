@@ -1,0 +1,6 @@
+{
+  "name": "Apex Freight Logistics",
+  "description": "Global courier and freight operations platform with public shipment tracking, Land/Sea/Air rate calculation, barcodes and QR codes, printable waybills and commercial invoices, and an IndexedDB-backed operations dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

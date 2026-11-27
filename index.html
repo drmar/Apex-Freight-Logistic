@@ -1,0 +1,3670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex Freight Logistics — Global Courier &amp; Freight Operations</title>
+  <meta name="description" content="Track global Air, Sea, and Land consignments, calculate instant corridor freight rates, generate scannable waybills and invoices, and manage dispatch operations." />
+  <meta property="og:title" content="Apex Freight Logistics — Global Courier &amp; Freight Operations" />
+  <meta property="og:description" content="Global courier tracking, instant Land/Sea/Air rate calculation, printable shipping slips, commercial invoices, and dispatch operations console." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Google Fonts: Plus Jakarta Sans (Display), Inter (Body), JetBrains Mono (Tabular Data) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slateDeep: '#0F172A',
+            canvas: '#F8FAFC',
+            crimson: {
+              DEFAULT: '#C8102E',
+              hover: '#A50D25',
+              soft: '#FDF2F4'
+            },
+            amberLogistics: {
+              DEFAULT: '#F59E0B',
+              dark: '#B45309',
+              soft: '#FFFBEB'
+            }
+          },
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Lucide Icons, JsBarcode, QRCode.js CDNs -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --slate-deep: #0F172A;
+      --canvas: #F8FAFC;
+      --primary: #C8102E;
+      --accent: #F59E0B;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      text-wrap: balance;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subtle architectural route grid for hero backdrop */
+    .logistics-grid {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* Crisp focus ring accessibility */
+    *:focus-visible {
+      outline: 2px solid #C8102E;
+      outline-offset: 2px;
+    }
+
+    /* Smooth compositor-only transition for modals and toasts */
+    .fade-slide-in {
+      animation: fadeSlideIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fade-slide-in {
+        animation: none;
+      }
+      html {
+        scroll-behavior: auto;
+      }
+    }
+
+    /* Print isolation: print ONLY the active Waybill or Invoice cleanly */
+    #print-sheet {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: auto;
+        margin: 12mm;
+      }
+      body {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #app-shell,
+      #toast-container {
+        display: none !important;
+      }
+      #print-sheet {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#C8102E] selection:text-white">
+
+  <!-- Isolated Print Surface (Only rendered when printing) -->
+  <div id="print-sheet" aria-hidden="true"></div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main Interactive Application Shell -->
+  <div id="app-shell" class="min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- PUBLIC PORTAL VIEW (No Login Required)                                -->
+    <!-- ===================================================================== -->
+    <div id="public-view" class="flex-1 flex flex-col">
+
+      <!-- Strict 3-Zone Top Bar Contract -->
+      <header class="sticky top-0 z-40 bg-[#0F172A] border-b border-slate-800 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+          <!-- Zone 1: Brand Mark + Wordmark (Single line, no subtitles/chips) -->
+          <a href="#top" onclick="App.scrollToPublicSection('top'); return false;" class="flex items-center gap-3 whitespace-nowrap shrink-0 group">
+            <img
+              src="./logo.png"
+              alt="Apex Freight Logistics"
+              referrerpolicy="no-referrer"
+              class="h-8 w-8 object-contain rounded"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+            />
+            <span style="display:none;" class="h-8 w-8 rounded bg-[#C8102E] items-center justify-center shrink-0" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 17l9-12 9 12" />
+                <path d="M7.5 17h9" />
+              </svg>
+            </span>
+            <span class="font-display text-lg font-bold tracking-tight text-white">Apex Freight Logistics</span>
+          </a>
+
+          <!-- Zone 2: Clean Single-Line Text Navigation Links -->
+          <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300" aria-label="Primary">
+            <a href="#track-shipment" onclick="App.scrollToPublicSection('track-shipment'); return false;" class="hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F59E0B]">Track Shipment</a>
+            <a href="#rate-calculator" onclick="App.scrollToPublicSection('rate-calculator'); return false;" class="hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F59E0B]">Rate Calculator</a>
+            <a href="#operations-portal" onclick="App.openAuthOrDashboard(); return false;" class="hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F59E0B]">Operations Portal</a>
+          </nav>
+
+          <!-- Zone 3: Single Primary Action -->
+          <div class="flex items-center shrink-0">
+            <button
+              id="header-auth-btn"
+              type="button"
+              onclick="App.openAuthOrDashboard()"
+              class="px-4 py-2 text-sm font-semibold text-white bg-[#C8102E] hover:bg-[#A50D25] rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Sign In
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Hero & Open Public Shipment Tracker -->
+      <section id="top" class="bg-[#0F172A] text-white logistics-grid border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+          <div class="max-w-3xl">
+            <p class="text-xs font-medium tracking-wider text-[#F59E0B] mb-3">
+              Global Air, Ocean &amp; Overland Freight Network
+            </p>
+            <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-[1.12] mb-4">
+              Real-time consignment tracking and corridor freight management.
+            </h1>
+            <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl mb-8">
+              Verify live hub milestones, inspect scannable waybill codes, review facility remarks, and print shipping documentation directly with no account required.
+            </p>
+          </div>
+
+          <!-- Primary Shipment Tracker Search Bar -->
+          <div id="track-shipment" class="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 text-[#0F172A] max-w-4xl">
+            <form id="public-track-form" onsubmit="App.handlePublicTrackSubmit(event)" class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1">
+                <label for="public-track-input" class="sr-only">Enter Tracking Number</label>
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input
+                  id="public-track-input"
+                  type="text"
+                  placeholder="Enter Tracking Number (e.g. CRG-849201-NG)"
+                  autocomplete="off"
+                  class="w-full pl-10 pr-4 py-3 text-sm font-mono tabular-nums bg-[#F8FAFC] border border-slate-300 rounded-md text-[#0F172A] placeholder:text-slate-400 focus:border-[#0F172A] focus:bg-white transition-colors"
+                />
+              </div>
+              <button
+                type="submit"
+                class="px-6 py-3 bg-[#C8102E] hover:bg-[#A50D25] text-white text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>Track Consignment</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </form>
+
+            <!-- Quick-Lookup Active Consignments -->
+            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
+              <span class="text-slate-500 font-medium">Active Consignments:</span>
+              <div id="public-quick-chips" class="flex flex-wrap items-center gap-2">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Corridor Service Metadata Strip -->
+          <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-400">
+            <span>Air Cargo Hubs · LOS · LHR · DXB</span>
+            <span aria-hidden="true">/</span>
+            <span>Ocean Port Clearance · SHA · HOU · RTM</span>
+            <span aria-hidden="true">/</span>
+            <span>Overland Express Corridors · 24/7 Dispatch</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Public Shipment Tracking Result Container -->
+      <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div id="public-tracking-result">
+          <!-- Rendered dynamically by App.renderPublicTrackingResult() -->
+        </div>
+      </section>
+
+      <!-- Public Rate Calculator Section -->
+      <section id="rate-calculator" class="bg-white border-t border-b border-slate-200 py-14">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="max-w-2xl mb-8">
+            <h2 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] mb-2">
+              Instant Freight Rate Calculator
+            </h2>
+            <p class="text-slate-600 text-sm sm:text-base">
+              Estimate itemized Land, Sea, and Air shipping costs by corridor zone and chargeable weight. Sign in when ready to finalize payment and issue a waybill.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- Calculator Controls -->
+            <div class="lg:col-span-7 bg-[#F8FAFC] border border-slate-200 rounded-lg p-6">
+              <!-- Transport Mode Segmented Buttons -->
+              <div class="mb-6">
+                <label class="block text-xs font-semibold text-slate-700 mb-2">Transport Mode</label>
+                <div class="grid grid-cols-3 gap-2 p-1 bg-slate-200/70 rounded-md" role="group" aria-label="Transport mode">
+                  <button type="button" data-pub-mode="Air" onclick="App.setPublicCalcMode('Air')" class="pub-mode-btn py-2.5 px-3 text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                    <i data-lucide="plane" class="w-4 h-4"></i>
+                    <span>Air Freight</span>
+                  </button>
+                  <button type="button" data-pub-mode="Sea" onclick="App.setPublicCalcMode('Sea')" class="pub-mode-btn py-2.5 px-3 text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                    <i data-lucide="ship" class="w-4 h-4"></i>
+                    <span>Sea Freight</span>
+                  </button>
+                  <button type="button" data-pub-mode="Land" onclick="App.setPublicCalcMode('Land')" class="pub-mode-btn py-2.5 px-3 text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                    <i data-lucide="truck" class="w-4 h-4"></i>
+                    <span>Land Freight</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label for="pub-calc-origin" class="block text-xs font-semibold text-slate-700 mb-1.5">Origin City / Port</label>
+                  <input id="pub-calc-origin" type="text" value="Lagos, Nigeria (LOS)" oninput="App.updatePublicQuote()" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-md text-[#0F172A] focus:border-[#0F172A]" />
+                </div>
+                <div>
+                  <label for="pub-calc-destination" class="block text-xs font-semibold text-slate-700 mb-1.5">Destination City / Port</label>
+                  <input id="pub-calc-destination" type="text" value="London, United Kingdom (LHR)" oninput="App.updatePublicQuote()" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-md text-[#0F172A] focus:border-[#0F172A]" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="pub-calc-corridor" class="block text-xs font-semibold text-slate-700 mb-1.5">Location Zone / Corridor</label>
+                  <select id="pub-calc-corridor" onchange="App.updatePublicQuote()" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-md text-[#0F172A] focus:border-[#0F172A]">
+                    <option value="domestic">Domestic / Local</option>
+                    <option value="continental">Regional / Continental</option>
+                    <option value="international" selected>International / Overseas</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="pub-calc-weight" class="block text-xs font-semibold text-slate-700 mb-1.5">Chargeable Weight (kg)</label>
+                  <input id="pub-calc-weight" type="number" min="0.5" step="0.5" value="25" oninput="App.updatePublicQuote()" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-md text-[#0F172A] focus:border-[#0F172A]" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Quote Breakdown -->
+            <div class="lg:col-span-5 bg-[#0F172A] text-white rounded-lg border border-slate-800 p-6">
+              <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+                <div>
+                  <p class="text-xs text-slate-400">Estimated Freight Quote</p>
+                  <p id="pub-quote-mode-label" class="text-sm font-semibold text-white mt-0.5">Air Freight · International / Overseas</p>
+                </div>
+                <span id="pub-quote-transit" class="font-mono tabular-nums text-xs text-[#F59E0B] font-medium">3–5 Days</span>
+              </div>
+
+              <dl class="py-4 space-y-2.5 text-sm border-b border-slate-800">
+                <div class="flex items-center justify-between">
+                  <dt class="text-slate-400">Base Corridor Rate</dt>
+                  <dd id="pub-q-base" class="font-mono tabular-nums text-slate-100">$0.00</dd>
+                </div>
+                <div class="flex items-center justify-between">
+                  <dt id="pub-q-weight-label" class="text-slate-400">Weight Charge (25.0 kg)</dt>
+                  <dd id="pub-q-weight" class="font-mono tabular-nums text-slate-100">$0.00</dd>
+                </div>
+                <div class="flex items-center justify-between">
+                  <dt id="pub-q-zone-label" class="text-slate-400">Zone Multiplier (1.45×)</dt>
+                  <dd id="pub-q-zone" class="font-mono tabular-nums text-slate-100">$0.00</dd>
+                </div>
+                <div class="flex items-center justify-between">
+                  <dt id="pub-q-surcharge-label" class="text-slate-400">Fuel &amp; Handling Surcharge</dt>
+                  <dd id="pub-q-surcharge" class="font-mono tabular-nums text-slate-100">$0.00</dd>
+                </div>
+                <div class="flex items-center justify-between">
+                  <dt id="pub-q-tax-label" class="text-slate-400">Freight Tax</dt>
+                  <dd id="pub-q-tax" class="font-mono tabular-nums text-slate-100">$0.00</dd>
+                </div>
+              </dl>
+
+              <div class="pt-4 pb-6 flex items-baseline justify-between">
+                <span class="text-sm font-medium text-slate-300">Total Estimated Freight</span>
+                <span id="pub-q-total" class="font-mono tabular-nums text-3xl font-bold text-white">$0.00</span>
+              </div>
+
+              <button
+                id="pub-book-cta"
+                type="button"
+                onclick="App.proceedToBookFromPublicQuote()"
+                class="w-full py-3 px-4 bg-[#C8102E] hover:bg-[#A50D25] text-white text-sm font-semibold rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>Sign In to Book Shipment</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+              <p class="mt-3 text-xs text-slate-400 text-center">
+                Quote parameters carry forward directly into the booking console after sign-in.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Freight Service Standards (Asymmetric Editorial Grid) -->
+      <section class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div class="lg:col-span-4">
+            <h2 class="font-display text-2xl font-bold tracking-tight text-[#0F172A] mb-3">
+              Engineered for high-accountability cargo transit.
+            </h2>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Every consignment receives a scannable Code-128 barcode, QR verification payload, and section-level dispatch remarks from intake through final handover.
+            </p>
+          </div>
+          <div class="lg:col-span-8 divide-y divide-slate-200 border-t border-b border-slate-200">
+            <div class="py-5 grid grid-cols-1 sm:grid-cols-12 gap-4 items-baseline">
+              <div class="sm:col-span-4 font-display font-semibold text-base text-[#0F172A]">01. Air Cargo Priority</div>
+              <div class="sm:col-span-8 text-sm text-slate-600">
+                Direct international air terminal handling for high-value commercial parcels, medical supplies, and urgent spare parts with customs pre-clearance.
+              </div>
+            </div>
+            <div class="py-5 grid grid-cols-1 sm:grid-cols-12 gap-4 items-baseline">
+              <div class="sm:col-span-4 font-display font-semibold text-base text-[#0F172A]">02. Ocean Freight Containers</div>
+              <div class="sm:col-span-8 text-sm text-slate-600">
+                Consolidated LCL and heavy industrial sea cargo across trans-Pacific, Atlantic, and West African port corridors with port inspection logging.
+              </div>
+            </div>
+            <div class="py-5 grid grid-cols-1 sm:grid-cols-12 gap-4 items-baseline">
+              <div class="sm:col-span-4 font-display font-semibold text-base text-[#0F172A]">03. Overland &amp; Last-Mile</div>
+              <div class="sm:col-span-8 text-sm text-slate-600">
+                Temperature-monitored and bonded road haulage connecting domestic distribution hubs straight to recipient receiving docks.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quiet Footer -->
+      <footer class="mt-auto bg-[#0F172A] text-slate-400 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+          <div>
+            <p class="font-display text-sm font-semibold text-white">Apex Freight Logistics</p>
+            <p class="mt-1">18 Adeola Odeku Street, Victoria Island, Lagos · dispatch@apexfreight.io</p>
+          </div>
+          <div class="flex items-center gap-6">
+            <a href="#track-shipment" onclick="App.scrollToPublicSection('track-shipment'); return false;" class="hover:text-white transition-colors">Track Consignment</a>
+            <a href="#rate-calculator" onclick="App.scrollToPublicSection('rate-calculator'); return false;" class="hover:text-white transition-colors">Rate Calculator</a>
+            <button type="button" onclick="App.openAuthOrDashboard()" class="hover:text-white transition-colors cursor-pointer">Operations Portal</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- AUTHENTICATED OPERATIONS DASHBOARD VIEW (6 Dedicated Sections)        -->
+    <!-- ===================================================================== -->
+    <div id="dashboard-view" class="hidden flex-1 min-h-screen bg-[#F8FAFC]">
+      <div class="flex min-h-screen">
+
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" onclick="App.toggleMobileSidebar(false)" class="hidden fixed inset-0 bg-slate-950/60 z-40 lg:hidden"></div>
+
+        <!-- Deep Slate Operations Sidebar -->
+        <aside id="dashboard-sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-[264px] shrink-0 bg-[#0F172A] text-slate-300 flex flex-col border-r border-slate-800 -translate-x-full lg:translate-x-0 transition-transform duration-150">
+          <!-- Brand Header -->
+          <div class="h-16 px-5 flex items-center justify-between border-b border-slate-800">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img
+                src="./logo.png"
+                alt="Apex Freight Logistics"
+                referrerpolicy="no-referrer"
+                class="h-7 w-7 object-contain rounded shrink-0"
+                onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+              />
+              <span style="display:none;" class="h-7 w-7 rounded bg-[#C8102E] items-center justify-center shrink-0" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 17l9-12 9 12" />
+                  <path d="M7.5 17h9" />
+                </svg>
+              </span>
+              <span class="font-display text-sm font-bold text-white truncate">Apex Freight Logistics</span>
+            </div>
+            <button type="button" onclick="App.toggleMobileSidebar(false)" class="lg:hidden p-1.5 text-slate-400 hover:text-white cursor-pointer" aria-label="Close navigation">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <!-- Sectioned Sidebar Menu -->
+          <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Dashboard sections">
+            <p class="px-3 pb-1.5 text-[11px] font-semibold text-slate-500">Dispatch Operations</p>
+            <button type="button" data-section="overview" onclick="App.switchSection('overview')" class="dash-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left cursor-pointer">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate">Overview &amp; Directory</span>
+            </button>
+            <button type="button" data-section="create" onclick="App.switchSection('create')" class="dash-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left cursor-pointer">
+              <i data-lucide="package-plus" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate">Create Shipment</span>
+            </button>
+            <button type="button" data-section="update" onclick="App.switchSection('update')" class="dash-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left cursor-pointer">
+              <i data-lucide="clipboard-edit" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate">Update Shipment</span>
+            </button>
+
+            <p class="px-3 pt-4 pb-1.5 text-[11px] font-semibold text-slate-500">Administration</p>
+            <button type="button" data-section="rates" onclick="App.switchSection('rates')" class="dash-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left cursor-pointer">
+              <i data-lucide="calculator" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate">Rate Matrix</span>
+            </button>
+            <button type="button" data-section="payments" onclick="App.switchSection('payments')" class="dash-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left cursor-pointer">
+              <i data-lucide="receipt" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate">Payments &amp; Invoices</span>
+            </button>
+            <button type="button" data-section="profile" onclick="App.switchSection('profile')" class="dash-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left cursor-pointer">
+              <i data-lucide="user-cog" class="w-4 h-4 shrink-0"></i>
+              <span class="truncate">Profile &amp; Settings</span>
+            </button>
+          </nav>
+
+          <!-- Sidebar Footer -->
+          <div class="p-3 border-t border-slate-800 space-y-1">
+            <button type="button" onclick="App.showPublicPortal()" class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer">
+              <i data-lucide="globe" class="w-4 h-4 shrink-0"></i>
+              <span>Public Tracking Portal</span>
+            </button>
+            <button type="button" onclick="App.signOut()" class="w-full flex items-center gap-3 px-3 py-2 rounded-md text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer">
+              <i data-lucide="log-out" class="w-4 h-4 shrink-0"></i>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Main Workspace Column -->
+        <div class="flex-1 min-w-0 flex flex-col">
+
+          <!-- Top Breadcrumb Bar -->
+          <header class="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <button type="button" onclick="App.toggleMobileSidebar(true)" class="lg:hidden p-2 -ml-2 text-slate-600 hover:text-[#0F172A] cursor-pointer" aria-label="Open navigation">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+              </button>
+              <div class="flex items-center gap-2 text-sm min-w-0">
+                <span class="text-slate-400 hidden sm:inline">Operations</span>
+                <span class="text-slate-300 hidden sm:inline">/</span>
+                <h1 id="dash-breadcrumb-title" class="font-display font-bold text-[#0F172A] truncate">Overview &amp; Directory</h1>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-4 shrink-0">
+              <span id="dash-operator-name" class="hidden md:inline text-xs font-medium text-slate-600 whitespace-nowrap">Samuel Adeyemi</span>
+              <button type="button" onclick="App.switchSection('create')" class="px-4 py-2 bg-[#C8102E] hover:bg-[#A50D25] text-white text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>New Shipment</span>
+              </button>
+            </div>
+          </header>
+
+          <!-- Main Dynamic Section Content -->
+          <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto">
+
+            <!-- =========================================================== -->
+            <!-- SECTION 1: OVERVIEW & LIVE SHIPMENT DIRECTORY               -->
+            <!-- =========================================================== -->
+            <section id="section-overview" class="dash-section space-y-6">
+              <!-- 4-Column Architectural KPI Strip -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+                <div class="p-5">
+                  <p class="text-xs font-medium text-slate-500">Total Shipments</p>
+                  <p id="kpi-total" class="mt-2 font-mono tabular-nums text-2xl font-bold text-[#0F172A]">0</p>
+                  <p class="mt-1 text-xs text-slate-500">Registered consignments</p>
+                </div>
+                <div class="p-5">
+                  <p class="text-xs font-medium text-slate-500">Active in Transit</p>
+                  <p id="kpi-active" class="mt-2 font-mono tabular-nums text-2xl font-bold text-[#B45309]">0</p>
+                  <p class="mt-1 text-xs text-slate-500">In route, hub, or customs</p>
+                </div>
+                <div class="p-5">
+                  <p class="text-xs font-medium text-slate-500">Delivered</p>
+                  <p id="kpi-delivered" class="mt-2 font-mono tabular-nums text-2xl font-bold text-emerald-700">0</p>
+                  <p class="mt-1 text-xs text-slate-500">Completed handovers</p>
+                </div>
+                <div class="p-5">
+                  <p class="text-xs font-medium text-slate-500">Total Freight Volume</p>
+                  <p id="kpi-volume" class="mt-2 font-mono tabular-nums text-2xl font-bold text-[#0F172A]">$0.00</p>
+                  <p class="mt-1 text-xs text-slate-500">Billed across all modes</p>
+                </div>
+              </div>
+
+              <!-- Quick Tracker & Directory Filter Toolbar -->
+              <div class="bg-white border border-slate-200 rounded-lg">
+                <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input
+                      id="dir-search-input"
+                      type="text"
+                      oninput="App.renderDirectoryTable()"
+                      placeholder="Filter by Tracking ID, route, sender, or section..."
+                      class="w-full pl-9 pr-3.5 py-2 text-sm bg-[#F8FAFC] border border-slate-300 rounded-md focus:bg-white focus:border-[#0F172A]"
+                    />
+                  </div>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <!-- Segmented Mode Filter -->
+                    <div class="inline-flex items-center p-1 bg-slate-100 rounded-md" role="group" aria-label="Filter by mode">
+                      <button type="button" data-dir-mode="All" onclick="App.setDirectoryModeFilter('All')" class="dir-mode-btn px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap">All</button>
+                      <button type="button" data-dir-mode="Air" onclick="App.setDirectoryModeFilter('Air')" class="dir-mode-btn px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap">Air</button>
+                      <button type="button" data-dir-mode="Sea" onclick="App.setDirectoryModeFilter('Sea')" class="dir-mode-btn px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap">Sea</button>
+                      <button type="button" data-dir-mode="Land" onclick="App.setDirectoryModeFilter('Land')" class="dir-mode-btn px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap">Land</button>
+                    </div>
+                    <select id="dir-status-filter" onchange="App.renderDirectoryTable()" class="px-3 py-1.5 text-xs font-medium bg-white border border-slate-300 rounded-md text-slate-700">
+                      <option value="All">All Stages</option>
+                      <option value="0">Booked</option>
+                      <option value="1">Picked Up</option>
+                      <option value="2">In Transit</option>
+                      <option value="3">Customs / Hub Check</option>
+                      <option value="4">Out for Delivery</option>
+                      <option value="5">Delivered</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- High-Density Shipments Directory Table -->
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold text-slate-500">
+                        <th class="py-3 px-4 whitespace-nowrap">Tracking ID</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Mode &amp; Route</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Status &amp; Section</th>
+                        <th class="py-3 px-4 whitespace-nowrap text-right">Weight</th>
+                        <th class="py-3 px-4 whitespace-nowrap text-right">Amount</th>
+                        <th class="py-3 px-4 whitespace-nowrap text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dir-table-body" class="divide-y divide-slate-200 text-sm">
+                      <!-- Rendered dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- =========================================================== -->
+            <!-- SECTION 2: CREATE SHIPMENT & RATE CALCULATOR + PAYMENT      -->
+            <!-- =========================================================== -->
+            <section id="section-create" class="dash-section hidden space-y-6">
+              <!-- Post-Creation Confirmation Banner -->
+              <div id="create-success-panel" class="hidden bg-white border border-emerald-300 rounded-lg p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <p class="text-xs font-semibold text-emerald-700">Consignment Registered &amp; Publicly Trackable</p>
+                    <h2 id="created-tracking-heading" class="font-display text-xl font-bold font-mono tabular-nums text-[#0F172A] mt-0.5">CRG-000000-XX</h2>
+                    <p id="created-tracking-meta" class="text-xs text-slate-600 mt-1"></p>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="created-btn-codes" class="px-3.5 py-2 text-xs font-semibold bg-[#0F172A] text-white hover:bg-slate-800 rounded-md transition-colors cursor-pointer whitespace-nowrap">View Barcode &amp; QR</button>
+                    <button type="button" id="created-btn-waybill" class="px-3.5 py-2 text-xs font-semibold border border-slate-300 text-[#0F172A] hover:bg-slate-50 rounded-md transition-colors cursor-pointer whitespace-nowrap">Print Shipping Slip</button>
+                    <button type="button" id="created-btn-invoice" class="px-3.5 py-2 text-xs font-semibold border border-slate-300 text-[#0F172A] hover:bg-slate-50 rounded-md transition-colors cursor-pointer whitespace-nowrap">Print Invoice</button>
+                    <button type="button" id="created-btn-public" class="px-3.5 py-2 text-xs font-semibold bg-[#C8102E] text-white hover:bg-[#A50D25] rounded-md transition-colors cursor-pointer whitespace-nowrap">Open in Public Tracker</button>
+                  </div>
+                </div>
+              </div>
+
+              <form id="create-shipment-form" onsubmit="App.handleCreateShipmentSubmit(event)" class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <!-- Left Booking Form -->
+                <div class="xl:col-span-8 space-y-6">
+
+                  <!-- Step A: Freight Mode, Corridor & Weight -->
+                  <div class="bg-white border border-slate-200 rounded-lg p-6">
+                    <h2 class="font-display text-base font-bold text-[#0F172A] mb-4">1. Transport Mode &amp; Corridor</h2>
+                    <div class="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-md mb-5">
+                      <button type="button" data-create-mode="Air" onclick="App.setCreateMode('Air')" class="create-mode-btn py-2.5 px-3 text-xs sm:text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                        <i data-lucide="plane" class="w-4 h-4"></i>
+                        <span>Air Freight</span>
+                      </button>
+                      <button type="button" data-create-mode="Sea" onclick="App.setCreateMode('Sea')" class="create-mode-btn py-2.5 px-3 text-xs sm:text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                        <i data-lucide="ship" class="w-4 h-4"></i>
+                        <span>Sea Freight</span>
+                      </button>
+                      <button type="button" data-create-mode="Land" onclick="App.setCreateMode('Land')" class="create-mode-btn py-2.5 px-3 text-xs sm:text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                        <i data-lucide="truck" class="w-4 h-4"></i>
+                        <span>Land Freight</span>
+                      </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="cs-origin" class="block text-xs font-semibold text-slate-700 mb-1.5">Origin Location *</label>
+                        <input id="cs-origin" type="text" required placeholder="e.g. Lagos, Nigeria (LOS)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md focus:border-[#0F172A]" />
+                      </div>
+                      <div>
+                        <label for="cs-destination" class="block text-xs font-semibold text-slate-700 mb-1.5">Destination Location *</label>
+                        <input id="cs-destination" type="text" required placeholder="e.g. Rotterdam, Netherlands (RTM)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md focus:border-[#0F172A]" />
+                      </div>
+                      <div>
+                        <label for="cs-corridor" class="block text-xs font-semibold text-slate-700 mb-1.5">Location Zone / Corridor *</label>
+                        <select id="cs-corridor" onchange="App.updateCreateQuote()" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md bg-white focus:border-[#0F172A]">
+                          <option value="domestic">Domestic / Local</option>
+                          <option value="continental">Regional / Continental</option>
+                          <option value="international" selected>International / Overseas</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="cs-weight" class="block text-xs font-semibold text-slate-700 mb-1.5">Package Weight (kg) *</label>
+                        <input id="cs-weight" type="number" required min="0.5" step="0.1" value="18.0" oninput="App.updateCreateQuote()" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-slate-300 rounded-md focus:border-[#0F172A]" />
+                      </div>
+                      <div>
+                        <label for="cs-eta" class="block text-xs font-semibold text-slate-700 mb-1.5">Estimated Delivery Date *</label>
+                        <input id="cs-eta" type="date" required class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-slate-300 rounded-md focus:border-[#0F172A]" />
+                      </div>
+                      <div>
+                        <label for="cs-section" class="block text-xs font-semibold text-slate-700 mb-1.5">Initial Tracking Section *</label>
+                        <select id="cs-section" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md bg-white focus:border-[#0F172A]">
+                          <option value="Origin Intake Warehouse">Origin Intake Warehouse</option>
+                          <option value="Regional Sorting Facility">Regional Sorting Facility</option>
+                          <option value="International Air Cargo Terminal">International Air Cargo Terminal</option>
+                          <option value="Port Customs &amp; Inspection Bay">Port Customs &amp; Inspection Bay</option>
+                          <option value="Last-Mile Dispatch Hub">Last-Mile Dispatch Hub</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Step B: Sender & Receiver Details -->
+                  <div class="bg-white border border-slate-200 rounded-lg p-6">
+                    <h2 class="font-display text-base font-bold text-[#0F172A] mb-4">2. Shipper &amp; Consignee Details</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div class="space-y-3">
+                        <p class="text-xs font-semibold text-slate-500 pb-1 border-b border-slate-100">Sender (Shipper)</p>
+                        <div>
+                          <label for="cs-sender-name" class="block text-xs font-medium text-slate-700 mb-1">Full Name / Company *</label>
+                          <input id="cs-sender-name" type="text" required placeholder="Company or contact name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md" />
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label for="cs-sender-phone" class="block text-xs font-medium text-slate-700 mb-1">Phone *</label>
+                            <input id="cs-sender-phone" type="text" required placeholder="+234 ..." class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-md" />
+                          </div>
+                          <div>
+                            <label for="cs-sender-email" class="block text-xs font-medium text-slate-700 mb-1">Email *</label>
+                            <input id="cs-sender-email" type="email" required placeholder="shipper@company.com" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md" />
+                          </div>
+                        </div>
+                        <div>
+                          <label for="cs-sender-address" class="block text-xs font-medium text-slate-700 mb-1">Street Address *</label>
+                          <input id="cs-sender-address" type="text" required placeholder="Building, street, city" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md" />
+                        </div>
+                      </div>
+
+                      <div class="space-y-3">
+                        <p class="text-xs font-semibold text-slate-500 pb-1 border-b border-slate-100">Receiver (Consignee)</p>
+                        <div>
+                          <label for="cs-receiver-name" class="block text-xs font-medium text-slate-700 mb-1">Full Name / Company *</label>
+                          <input id="cs-receiver-name" type="text" required placeholder="Recipient name or organization" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md" />
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label for="cs-receiver-phone" class="block text-xs font-medium text-slate-700 mb-1">Phone *</label>
+                            <input id="cs-receiver-phone" type="text" required placeholder="+44 ..." class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-md" />
+                          </div>
+                          <div>
+                            <label for="cs-receiver-email" class="block text-xs font-medium text-slate-700 mb-1">Email *</label>
+                            <input id="cs-receiver-email" type="email" required placeholder="consignee@company.com" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md" />
+                          </div>
+                        </div>
+                        <div>
+                          <label for="cs-receiver-address" class="block text-xs font-medium text-slate-700 mb-1">Delivery Address *</label>
+                          <input id="cs-receiver-address" type="text" required placeholder="Receiving warehouse or street address" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="mt-4 pt-4 border-t border-slate-100">
+                      <label for="cs-comment" class="block text-xs font-semibold text-slate-700 mb-1.5">Initial Dispatch Comment &amp; Handling Notes *</label>
+                      <textarea id="cs-comment" rows="2" required placeholder="Manifest verified, commercial invoice attached, cleared for intake." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md focus:border-[#0F172A]"></textarea>
+                    </div>
+                  </div>
+
+                  <!-- Step C: Required Payment Method Selector -->
+                  <div class="bg-white border border-slate-200 rounded-lg p-6">
+                    <div class="flex items-center justify-between mb-4">
+                      <h2 class="font-display text-base font-bold text-[#0F172A]">3. Freight Payment Settlement (Required)</h2>
+                      <span class="text-xs text-slate-500">Required to generate tracking ID</span>
+                    </div>
+
+                    <!-- Payment Method Tabs -->
+                    <div class="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-md mb-5">
+                      <button type="button" data-pay-method="Card" onclick="App.setPaymentMethod('Card')" class="pay-method-btn py-2.5 px-3 text-xs sm:text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                        <i data-lucide="credit-card" class="w-4 h-4"></i>
+                        <span>Card</span>
+                      </button>
+                      <button type="button" data-pay-method="Bank Deposit" onclick="App.setPaymentMethod('Bank Deposit')" class="pay-method-btn py-2.5 px-3 text-xs sm:text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                        <i data-lucide="landmark" class="w-4 h-4"></i>
+                        <span>Bank Deposit</span>
+                      </button>
+                      <button type="button" data-pay-method="Crypto" onclick="App.setPaymentMethod('Crypto')" class="pay-method-btn py-2.5 px-3 text-xs sm:text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap">
+                        <i data-lucide="coins" class="w-4 h-4"></i>
+                        <span>Cryptocurrency</span>
+                      </button>
+                    </div>
+
+                    <!-- Card Fields -->
+                    <div id="pay-panel-card" class="space-y-4">
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label for="pay-card-holder" class="block text-xs font-medium text-slate-700 mb-1">Cardholder Name *</label>
+                          <input id="pay-card-holder" type="text" placeholder="Full name on card" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md" />
+                        </div>
+                        <div>
+                          <label for="pay-card-number" class="block text-xs font-medium text-slate-700 mb-1">Card Number *</label>
+                          <input id="pay-card-number" type="text" maxlength="19" placeholder="4532 8910 2234 5678" oninput="App.formatCardNumber(this)" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-slate-300 rounded-md" />
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-2 gap-4 max-w-sm">
+                        <div>
+                          <label for="pay-card-expiry" class="block text-xs font-medium text-slate-700 mb-1">Expiry (MM/YY) *</label>
+                          <input id="pay-card-expiry" type="text" maxlength="5" placeholder="09/29" oninput="App.formatCardExpiry(this)" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-slate-300 rounded-md" />
+                        </div>
+                        <div>
+                          <label for="pay-card-cvv" class="block text-xs font-medium text-slate-700 mb-1">CVV *</label>
+                          <input id="pay-card-cvv" type="password" maxlength="4" placeholder="123" class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-slate-300 rounded-md" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Bank Deposit Fields -->
+                    <div id="pay-panel-bank" class="hidden space-y-4">
+                      <div class="bg-[#F8FAFC] border border-slate-200 rounded-md p-4 text-xs space-y-1.5">
+                        <div class="flex items-center justify-between">
+                          <span class="text-slate-500">Beneficiary Bank</span>
+                          <span id="bank-info-name" class="font-semibold text-[#0F172A]">First Atlantic Commercial Bank</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                          <span class="text-slate-500">Account Name</span>
+                          <span id="bank-info-account-name" class="font-semibold text-[#0F172A]">Apex Freight Logistics Ltd</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                          <span class="text-slate-500">Account / IBAN</span>
+                          <div class="flex items-center gap-2">
+                            <span id="bank-info-account-no" class="font-mono tabular-nums font-semibold text-[#0F172A]">0084921055</span>
+                            <button type="button" onclick="App.copyTextById('bank-info-account-no', 'Bank account number copied')" class="text-[#C8102E] hover:underline font-medium cursor-pointer">Copy</button>
+                          </div>
+                        </div>
+                        <div class="flex items-center justify-between">
+                          <span class="text-slate-500">SWIFT / Routing</span>
+                          <span id="bank-info-swift" class="font-mono font-semibold text-[#0F172A]">FACBNGLAXXX</span>
+                        </div>
+                      </div>
+                      <div>
+                        <label for="pay-bank-ref" class="block text-xs font-medium text-slate-700 mb-1">Bank Transfer / Deposit Reference *</label>
+                        <input id="pay-bank-ref" type="text" placeholder="e.g. WIRE-2026-88412" class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-md" />
+                      </div>
+                    </div>
+
+                    <!-- Cryptocurrency Fields -->
+                    <div id="pay-panel-crypto" class="hidden space-y-4">
+                      <div class="grid grid-cols-3 gap-2">
+                        <button type="button" data-crypto-coin="USDT TRC-20" onclick="App.setCryptoAsset('USDT TRC-20')" class="crypto-asset-btn py-2 px-3 text-xs font-semibold border rounded-md transition-colors cursor-pointer">USDT (TRC-20)</button>
+                        <button type="button" data-crypto-coin="BTC" onclick="App.setCryptoAsset('BTC')" class="crypto-asset-btn py-2 px-3 text-xs font-semibold border rounded-md transition-colors cursor-pointer">Bitcoin (BTC)</button>
+                        <button type="button" data-crypto-coin="ETH" onclick="App.setCryptoAsset('ETH')" class="crypto-asset-btn py-2 px-3 text-xs font-semibold border rounded-md transition-colors cursor-pointer">Ethereum (ETH)</button>
+                      </div>
+                      <div class="bg-[#F8FAFC] border border-slate-200 rounded-md p-4">
+                        <p class="text-xs text-slate-500 mb-1">Settlement Wallet Address (<span id="crypto-selected-label" class="font-semibold text-[#0F172A]">USDT TRC-20</span>)</p>
+                        <div class="flex items-center justify-between gap-3">
+                          <code id="crypto-wallet-address" class="text-xs font-mono text-[#0F172A] break-all">TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE</code>
+                          <button type="button" onclick="App.copyTextById('crypto-wallet-address', 'Wallet address copied to clipboard')" class="px-3 py-1.5 bg-[#0F172A] text-white text-xs font-medium rounded hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer">
+                            Copy Address
+                          </button>
+                        </div>
+                      </div>
+                      <div>
+                        <label for="pay-crypto-tx" class="block text-xs font-medium text-slate-700 mb-1">Transaction Hash (TXID) *</label>
+                        <input id="pay-crypto-tx" type="text" placeholder="Paste blockchain transaction hash" class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-md" />
+                      </div>
+                    </div>
+
+                    <p id="create-form-error" class="hidden mt-4 text-xs font-medium text-[#C8102E]"></p>
+                  </div>
+                </div>
+
+                <!-- Right Sticky Freight Quote & Submit Panel -->
+                <div class="xl:col-span-4 xl:sticky xl:top-24 bg-[#0F172A] text-white rounded-lg border border-slate-800 p-6">
+                  <div class="pb-4 border-b border-slate-800 flex items-center justify-between">
+                    <div>
+                      <p class="text-xs text-slate-400">Live Booking Quote</p>
+                      <p id="cs-quote-header" class="text-sm font-semibold text-white mt-0.5">Air Freight · International</p>
+                    </div>
+                    <span id="cs-quote-transit" class="font-mono tabular-nums text-xs text-[#F59E0B]">3–5 Days</span>
+                  </div>
+
+                  <dl class="py-4 space-y-2.5 text-sm border-b border-slate-800">
+                    <div class="flex justify-between">
+                      <dt class="text-slate-400">Base Rate</dt>
+                      <dd id="cs-q-base" class="font-mono tabular-nums">$0.00</dd>
+                    </div>
+                    <div class="flex justify-between">
+                      <dt id="cs-q-weight-label" class="text-slate-400">Weight Charge</dt>
+                      <dd id="cs-q-weight" class="font-mono tabular-nums">$0.00</dd>
+                    </div>
+                    <div class="flex justify-between">
+                      <dt id="cs-q-zone-label" class="text-slate-400">Corridor Adjustment</dt>
+                      <dd id="cs-q-zone" class="font-mono tabular-nums">$0.00</dd>
+                    </div>
+                    <div class="flex justify-between">
+                      <dt id="cs-q-surcharge-label" class="text-slate-400">Fuel &amp; Handling</dt>
+                      <dd id="cs-q-surcharge" class="font-mono tabular-nums">$0.00</dd>
+                    </div>
+                    <div class="flex justify-between">
+                      <dt id="cs-q-tax-label" class="text-slate-400">Tax</dt>
+                      <dd id="cs-q-tax" class="font-mono tabular-nums">$0.00</dd>
+                    </div>
+                  </dl>
+
+                  <div class="py-5 flex items-baseline justify-between">
+                    <span class="text-sm text-slate-300 font-medium">Total Payable</span>
+                    <span id="cs-q-total" class="font-mono tabular-nums text-3xl font-bold text-white">$0.00</span>
+                  </div>
+
+                  <div class="pb-5 text-xs text-slate-400 flex items-center justify-between">
+                    <span>Selected Settlement</span>
+                    <span id="cs-pay-summary" class="font-semibold text-white">Card</span>
+                  </div>
+
+                  <button type="submit" class="w-full py-3 px-4 bg-[#C8102E] hover:bg-[#A50D25] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer">
+                    Confirm Payment &amp; Issue Waybill
+                  </button>
+                </div>
+              </form>
+            </section>
+
+            <!-- =========================================================== -->
+            <!-- SECTION 3: SHIPMENT UPDATE FORM (SECTION & COMMENTS LOG)    -->
+            <!-- =========================================================== -->
+            <section id="section-update" class="dash-section hidden space-y-6">
+              <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                <!-- Update Controls Form -->
+                <div class="xl:col-span-7 bg-white border border-slate-200 rounded-lg p-6">
+                  <h2 class="font-display text-base font-bold text-[#0F172A] mb-4">Update Consignment Milestone &amp; Section</h2>
+
+                  <div class="mb-5">
+                    <label for="upd-shipment-select" class="block text-xs font-semibold text-slate-700 mb-1.5">Select Consignment</label>
+                    <select id="upd-shipment-select" onchange="App.loadShipmentIntoUpdateForm(this.value)" class="w-full px-3.5 py-2.5 text-sm font-mono bg-[#F8FAFC] border border-slate-300 rounded-md text-[#0F172A] focus:bg-white focus:border-[#0F172A]">
+                      <!-- Populated dynamically -->
+                    </select>
+                  </div>
+
+                  <form id="update-shipment-form" onsubmit="App.handleUpdateShipmentSubmit(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="upd-stage" class="block text-xs font-semibold text-slate-700 mb-1.5">Milestone Stage *</label>
+                        <select id="upd-stage" onchange="App.syncUpdateStatusLabel()" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-md">
+                          <option value="0">01. Booked</option>
+                          <option value="1">02. Picked Up</option>
+                          <option value="2">03. In Transit</option>
+                          <option value="3">04. Customs / Hub Check</option>
+                          <option value="4">05. Out for Delivery</option>
+                          <option value="5">06. Delivered</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label for="upd-status-label" class="block text-xs font-semibold text-slate-700 mb-1.5">Public Status Heading *</label>
+                        <input id="upd-status-label" type="text" required placeholder="e.g. In Transit — Air Hub" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md" />
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="upd-section-preset" class="block text-xs font-semibold text-slate-700 mb-1.5">Tracking Section *</label>
+                        <select id="upd-section-preset" onchange="App.handleSectionPresetChange()" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-md">
+                          <option value="Origin Intake Warehouse">Origin Intake Warehouse</option>
+                          <option value="Regional Sorting Facility">Regional Sorting Facility</option>
+                          <option value="International Air Cargo Terminal">International Air Cargo Terminal</option>
+                          <option value="Port Customs &amp; Inspection Bay">Port Customs &amp; Inspection Bay</option>
+                          <option value="Regional Transit Hub">Regional Transit Hub</option>
+                          <option value="Last-Mile Dispatch Hub">Last-Mile Dispatch Hub</option>
+                          <option value="Recipient Delivery Confirmation">Recipient Delivery Confirmation</option>
+                          <option value="__custom__">Custom Facility Section...</option>
+                        </select>
+                        <input id="upd-section-custom" type="text" placeholder="Enter custom tracking section name" class="hidden mt-2 w-full px-3.5 py-2 text-sm border border-slate-300 rounded-md" />
+                      </div>
+                      <div>
+                        <label for="upd-location" class="block text-xs font-semibold text-slate-700 mb-1.5">Current Facility / City *</label>
+                        <input id="upd-location" type="text" required placeholder="e.g. London Heathrow Cargo Center (LHR)" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md" />
+                      </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="upd-eta" class="block text-xs font-semibold text-slate-700 mb-1.5">Updated Estimated Delivery *</label>
+                        <input id="upd-eta" type="date" required class="w-full px-3.5 py-2.5 text-sm font-mono tabular-nums border border-slate-300 rounded-md" />
+                      </div>
+                      <div>
+                        <label for="upd-author" class="block text-xs font-semibold text-slate-700 mb-1.5">Logged By</label>
+                        <input id="upd-author" type="text" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md bg-[#F8FAFC]" />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label for="upd-comment" class="block text-xs font-semibold text-slate-700 mb-1.5">Tracking Comment / Facility Remark *</label>
+                      <textarea id="upd-comment" rows="3" required placeholder="Enter customs clearance note, flight/vessel manifest update, or courier dispatch remark..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md"></textarea>
+                    </div>
+
+                    <div class="pt-2 flex flex-wrap items-center gap-3">
+                      <button type="submit" class="px-5 py-2.5 bg-[#C8102E] hover:bg-[#A50D25] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer">
+                        Save Update &amp; Append Comment
+                      </button>
+                      <button type="button" onclick="App.openSelectedUpdateInPublic()" class="px-4 py-2.5 border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium rounded-md transition-colors cursor-pointer">
+                        View on Public Tracker
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                <!-- Live Audit History of Selected Consignment -->
+                <div class="xl:col-span-5 bg-white border border-slate-200 rounded-lg p-6">
+                  <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+                    <div>
+                      <p class="text-xs text-slate-500">Active Tracking History</p>
+                      <h3 id="upd-history-id" class="font-mono tabular-nums font-bold text-base text-[#0F172A] mt-0.5">—</h3>
+                    </div>
+                    <span id="upd-history-mode" class="text-xs font-semibold text-slate-600">—</span>
+                  </div>
+                  <div id="upd-history-meta" class="py-3 text-xs text-slate-600 border-b border-slate-100"></div>
+                  <div id="upd-history-list" class="mt-4 space-y-4 max-h-[520px] overflow-y-auto pr-1">
+                    <!-- Rendered dynamically -->
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- =========================================================== -->
+            <!-- SECTION 4: RATE MATRIX MANAGER (LAND, SEA, AIR)             -->
+            <!-- =========================================================== -->
+            <section id="section-rates" class="dash-section hidden space-y-6">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 class="font-display text-lg font-bold text-[#0F172A]">Global Freight Rate Matrix</h2>
+                  <p class="text-xs text-slate-600 mt-0.5">Changes immediately update both the public rate calculator and internal booking quotes.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="App.resetDefaultRates()" class="px-3.5 py-2 text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 rounded-md transition-colors cursor-pointer whitespace-nowrap">
+                    Restore Standard Schedule
+                  </button>
+                  <button type="button" onclick="App.saveRatesMatrix()" class="px-4 py-2 text-xs font-semibold bg-[#C8102E] hover:bg-[#A50D25] text-white rounded-md transition-colors cursor-pointer whitespace-nowrap">
+                    Save Rate Matrix
+                  </button>
+                </div>
+              </div>
+
+              <div id="rates-editor-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Populated dynamically for Air, Sea, Land -->
+              </div>
+
+              <!-- Reference Weight Schedule Table -->
+              <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                  <h3 class="font-display text-sm font-bold text-[#0F172A]">Reference Corridor Schedule (International Zone)</h3>
+                  <span class="text-xs text-slate-500">Includes fuel surcharge &amp; tax</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr class="bg-[#F8FAFC] border-b border-slate-200 text-xs font-semibold text-slate-500">
+                        <th class="py-3 px-5">Freight Mode</th>
+                        <th class="py-3 px-5 text-right">10 kg</th>
+                        <th class="py-3 px-5 text-right">50 kg</th>
+                        <th class="py-3 px-5 text-right">250 kg</th>
+                        <th class="py-3 px-5 text-right">Est. Transit</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rates-reference-body" class="divide-y divide-slate-200 font-mono tabular-nums">
+                      <!-- Rendered dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- =========================================================== -->
+            <!-- SECTION 5: PAYMENTS & INVOICES LEDGER                       -->
+            <!-- =========================================================== -->
+            <section id="section-payments" class="dash-section hidden space-y-6">
+              <div class="grid grid-cols-1 sm:grid-cols-3 bg-white border border-slate-200 rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+                <div class="p-5">
+                  <p class="text-xs font-medium text-slate-500">Settled Revenue</p>
+                  <p id="pay-kpi-settled" class="mt-2 font-mono tabular-nums text-2xl font-bold text-emerald-700">$0.00</p>
+                </div>
+                <div class="p-5">
+                  <p class="text-xs font-medium text-slate-500">Pending Verification</p>
+                  <p id="pay-kpi-pending" class="mt-2 font-mono tabular-nums text-2xl font-bold text-[#B45309]">$0.00</p>
+                </div>
+                <div class="p-5">
+                  <p class="text-xs font-medium text-slate-500">Issued Invoices</p>
+                  <p id="pay-kpi-count" class="mt-2 font-mono tabular-nums text-2xl font-bold text-[#0F172A]">0</p>
+                </div>
+              </div>
+
+              <div class="bg-white border border-slate-200 rounded-lg">
+                <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="relative flex-1 max-w-sm">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                    <input id="pay-search-input" type="text" oninput="App.renderPaymentsLedger()" placeholder="Search invoice #, tracking ID, reference..." class="w-full pl-9 pr-3 py-2 text-sm bg-[#F8FAFC] border border-slate-300 rounded-md focus:bg-white focus:border-[#0F172A]" />
+                  </div>
+                  <div class="inline-flex items-center p-1 bg-slate-100 rounded-md">
+                    <button type="button" data-pay-filter="All" onclick="App.setPaymentLedgerFilter('All')" class="pay-filter-btn px-3 py-1 text-xs font-semibold rounded cursor-pointer whitespace-nowrap">All</button>
+                    <button type="button" data-pay-filter="Card" onclick="App.setPaymentLedgerFilter('Card')" class="pay-filter-btn px-3 py-1 text-xs font-semibold rounded cursor-pointer whitespace-nowrap">Card</button>
+                    <button type="button" data-pay-filter="Bank Deposit" onclick="App.setPaymentLedgerFilter('Bank Deposit')" class="pay-filter-btn px-3 py-1 text-xs font-semibold rounded cursor-pointer whitespace-nowrap">Bank</button>
+                    <button type="button" data-pay-filter="Crypto" onclick="App.setPaymentLedgerFilter('Crypto')" class="pay-filter-btn px-3 py-1 text-xs font-semibold rounded cursor-pointer whitespace-nowrap">Crypto</button>
+                  </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-[#F8FAFC] border-b border-slate-200 text-[11px] font-semibold text-slate-500">
+                        <th class="py-3 px-4 whitespace-nowrap">Invoice &amp; Tracking</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Client</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Payment Method &amp; Ref</th>
+                        <th class="py-3 px-4 whitespace-nowrap">Status</th>
+                        <th class="py-3 px-4 whitespace-nowrap text-right">Amount</th>
+                        <th class="py-3 px-4 whitespace-nowrap text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="payments-table-body" class="divide-y divide-slate-200 text-sm">
+                      <!-- Populated dynamically -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- =========================================================== -->
+            <!-- SECTION 6: PROFILE & ACCOUNT SETTINGS                       -->
+            <!-- =========================================================== -->
+            <section id="section-profile" class="dash-section hidden space-y-6">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Operator Profile Form -->
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-lg p-6">
+                  <h2 class="font-display text-base font-bold text-[#0F172A] mb-1">Operator Profile</h2>
+                  <p class="text-xs text-slate-500 mb-5">Account details stored in local IndexedDB persistence.</p>
+                  <form id="profile-form" onsubmit="App.handleSaveProfile(event)" class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="prof-username" class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+                        <input id="prof-username" type="text" readonly class="w-full px-3.5 py-2.5 text-sm font-mono bg-slate-100 border border-slate-200 rounded-md text-slate-600" />
+                      </div>
+                      <div>
+                        <label for="prof-fullname" class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name *</label>
+                        <input id="prof-fullname" type="text" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md" />
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="prof-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email Address *</label>
+                        <input id="prof-email" type="email" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md" />
+                      </div>
+                      <div>
+                        <label for="prof-phone" class="block text-xs font-semibold text-slate-700 mb-1.5">Phone Number *</label>
+                        <input id="prof-phone" type="text" required class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-md" />
+                      </div>
+                    </div>
+                    <div>
+                      <label for="prof-address" class="block text-xs font-semibold text-slate-700 mb-1.5">Dispatch Office Address *</label>
+                      <input id="prof-address" type="text" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md" />
+                    </div>
+                    <div class="pt-2">
+                      <button type="submit" class="px-5 py-2.5 bg-[#C8102E] hover:bg-[#A50D25] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer">
+                        Save Profile Changes
+                      </button>
+                    </div>
+                  </form>
+
+                  <!-- Password Update -->
+                  <div class="mt-8 pt-6 border-t border-slate-200">
+                    <h3 class="font-display text-sm font-bold text-[#0F172A] mb-4">Change Operator Password</h3>
+                    <form id="password-form" onsubmit="App.handleChangePassword(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <input id="pwd-current" type="password" required placeholder="Current password" class="px-3 py-2 text-sm border border-slate-300 rounded-md" />
+                      <input id="pwd-new" type="password" required minlength="6" placeholder="New password" class="px-3 py-2 text-sm border border-slate-300 rounded-md" />
+                      <button type="submit" class="px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-semibold rounded-md transition-colors cursor-pointer">
+                        Update Password
+                      </button>
+                    </form>
+                  </div>
+                </div>
+
+                <!-- Settlement & Company Billing Settings -->
+                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-6">
+                  <h2 class="font-display text-base font-bold text-[#0F172A] mb-1">Settlement Accounts &amp; Billing</h2>
+                  <p class="text-xs text-slate-500 mb-5">Displayed on booking payment screens and commercial invoices.</p>
+                  <form id="settings-form" onsubmit="App.handleSaveSettings(event)" class="space-y-3.5">
+                    <div>
+                      <label for="set-bank-name" class="block text-xs font-semibold text-slate-700 mb-1">Beneficiary Bank Name</label>
+                      <input id="set-bank-name" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <label for="set-bank-acc" class="block text-xs font-semibold text-slate-700 mb-1">Account / IBAN</label>
+                        <input id="set-bank-acc" type="text" required class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-md" />
+                      </div>
+                      <div>
+                        <label for="set-bank-swift" class="block text-xs font-semibold text-slate-700 mb-1">SWIFT Code</label>
+                        <input id="set-bank-swift" type="text" required class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-md" />
+                      </div>
+                    </div>
+                    <div>
+                      <label for="set-usdt" class="block text-xs font-semibold text-slate-700 mb-1">USDT (TRC-20) Wallet</label>
+                      <input id="set-usdt" type="text" required class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-md" />
+                    </div>
+                    <div>
+                      <label for="set-btc" class="block text-xs font-semibold text-slate-700 mb-1">Bitcoin (BTC) Wallet</label>
+                      <input id="set-btc" type="text" required class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-md" />
+                    </div>
+                    <div>
+                      <label for="set-eth" class="block text-xs font-semibold text-slate-700 mb-1">Ethereum (ETH) Wallet</label>
+                      <input id="set-eth" type="text" required class="w-full px-3 py-2 text-xs font-mono border border-slate-300 rounded-md" />
+                    </div>
+                    <div class="pt-2">
+                      <button type="submit" class="w-full py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white text-sm font-semibold rounded-md transition-colors cursor-pointer">
+                        Save Settlement Details
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </section>
+
+          </main>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SHARED MODALS (Sign-In, Barcode/QR Inspection, Print Waybill/Invoice) -->
+    <!-- ===================================================================== -->
+
+    <!-- Sign-In Modal -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+      <div class="bg-white rounded-lg border border-slate-200 max-w-md w-full p-6 fade-slide-in">
+        <div class="flex items-start justify-between mb-5">
+          <div>
+            <h2 id="auth-modal-title" class="font-display text-xl font-bold text-[#0F172A]">Operations Sign In</h2>
+            <p class="text-xs text-slate-500 mt-1">Sign in to create consignments, log tracking updates, and manage rates.</p>
+          </div>
+          <button type="button" onclick="App.closeModal('auth-modal')" class="p-1.5 text-slate-400 hover:text-[#0F172A] cursor-pointer" aria-label="Close modal">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="signin-form" onsubmit="App.handleSignIn(event)" class="space-y-4">
+          <div>
+            <label for="auth-username" class="block text-xs font-semibold text-slate-700 mb-1.5">Operator Username</label>
+            <input id="auth-username" type="text" required autocomplete="username" placeholder="ops.user" class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-md focus:border-[#0F172A]" />
+          </div>
+          <div>
+            <label for="auth-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+            <input id="auth-password" type="password" required autocomplete="current-password" placeholder="Enter password" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md focus:border-[#0F172A]" />
+          </div>
+          <p id="auth-error" class="hidden text-xs font-medium text-[#C8102E]"></p>
+          <button type="submit" class="w-full py-2.5 bg-[#C8102E] hover:bg-[#A50D25] text-white text-sm font-semibold rounded-md transition-colors cursor-pointer">
+            Sign In to Dashboard
+          </button>
+        </form>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2 text-xs text-slate-500">
+          <span>Operator ID: <code class="font-mono text-[#0F172A]">ops.user</code></span>
+          <button type="button" onclick="App.fillOperatorCredentials()" class="text-[#C8102E] font-semibold hover:underline cursor-pointer">
+            Autofill Operator Access
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barcode & QR Verification Modal -->
+    <div id="codes-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="codes-modal-title">
+      <div class="bg-white rounded-lg border border-slate-200 max-w-lg w-full p-6 fade-slide-in">
+        <div class="flex items-start justify-between pb-4 border-b border-slate-200">
+          <div>
+            <p class="text-xs text-slate-500">Scannable Consignment Identification</p>
+            <h2 id="codes-modal-title" class="font-mono tabular-nums text-lg font-bold text-[#0F172A] mt-0.5">CRG-000000-XX</h2>
+          </div>
+          <button type="button" onclick="App.closeModal('codes-modal')" class="p-1.5 text-slate-400 hover:text-[#0F172A] cursor-pointer" aria-label="Close modal">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <div class="py-5 space-y-5">
+          <div class="bg-[#F8FAFC] border border-slate-200 rounded-md p-4 flex flex-col items-center">
+            <p class="text-xs font-semibold text-slate-600 mb-2">Code-128 Waybill Barcode</p>
+            <svg id="modal-barcode-svg" class="max-w-full"></svg>
+          </div>
+          <div class="bg-[#F8FAFC] border border-slate-200 rounded-md p-4 flex flex-col sm:flex-row items-center gap-4">
+            <div id="modal-qr-box" class="bg-white p-2 border border-slate-200 rounded shrink-0"></div>
+            <div class="text-xs text-slate-600 space-y-1">
+              <p class="font-semibold text-[#0F172A]">QR Verification Payload</p>
+              <p id="modal-qr-meta" class="font-mono text-[11px] text-slate-600 break-all"></p>
+            </div>
+          </div>
+        </div>
+        <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" id="codes-modal-waybill-btn" class="px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-md transition-colors cursor-pointer">
+            Open Printable Waybill
+          </button>
+          <button type="button" onclick="App.closeModal('codes-modal')" class="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold rounded-md transition-colors cursor-pointer">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Print Document Modal (Shipping Slip Waybill OR Commercial Invoice) -->
+    <div id="doc-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="doc-modal-title">
+      <div class="bg-white rounded-lg border border-slate-200 max-w-3xl w-full my-auto max-h-[92vh] flex flex-col fade-slide-in">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+          <h2 id="doc-modal-title" class="font-display text-base font-bold text-[#0F172A]">Document</h2>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="App.triggerPrintDocument()" class="px-4 py-2 bg-[#C8102E] hover:bg-[#A50D25] text-white text-xs font-semibold rounded-md transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Print Document</span>
+            </button>
+            <button type="button" onclick="App.closeModal('doc-modal')" class="p-2 text-slate-400 hover:text-[#0F172A] cursor-pointer" aria-label="Close document">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </div>
+        <div id="doc-modal-body" class="p-6 overflow-y-auto bg-slate-100/70">
+          <!-- Rendered Waybill or Commercial Invoice -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC: CourierStore (IndexedDB + localStorage) + UI Engine -->
+  <!-- ===================================================================== -->
+  <script>
+    'use strict';
+
+    /* -----------------------------------------------------------------------
+     * 1. Constants & Pre-Seeded Operational Dataset
+     * --------------------------------------------------------------------- */
+    const STAGES = [
+      { idx: 0, key: 'Booked', label: 'Booked', defaultTitle: 'Booked — Manifest Created' },
+      { idx: 1, key: 'Picked Up', label: 'Picked Up', defaultTitle: 'Picked Up — Origin Facility' },
+      { idx: 2, key: 'In Transit', label: 'In Transit', defaultTitle: 'In Transit — Corridor Active' },
+      { idx: 3, key: 'Customs / Hub Check', label: 'Customs / Hub Check', defaultTitle: 'Customs Clearance & Inspection' },
+      { idx: 4, key: 'Out for Delivery', label: 'Out for Delivery', defaultTitle: 'Out for Delivery — Courier Assigned' },
+      { idx: 5, key: 'Delivered', label: 'Delivered', defaultTitle: 'Delivered — Signed by Recipient' }
+    ];
+
+    const CORRIDOR_LABELS = {
+      domestic: 'Domestic / Local',
+      continental: 'Regional / Continental',
+      international: 'International / Overseas'
+    };
+
+    const SEED_USER = {
+      username: 'ops.user',
+      password: 'Courier2026!',
+      fullName: 'Samuel Adeyemi',
+      email: 's.adeyemi@apexfreight.io',
+      phone: '+234 809 555 0142',
+      address: '18 Adeola Odeku Street, Victoria Island, Lagos',
+      role: 'Senior Freight Operations Officer'
+    };
+
+    const SEED_SETTINGS = {
+      key: 'company',
+      companyName: 'Apex Freight Logistics',
+      supportEmail: 'dispatch@apexfreight.io',
+      hqAddress: '18 Adeola Odeku Street, Victoria Island, Lagos',
+      bankName: 'First Atlantic Commercial Bank',
+      bankAccountName: 'Apex Freight Logistics Ltd',
+      bankAccountNo: '0084921055',
+      bankSwift: 'FACBNGLAXXX',
+      wallets: {
+        'USDT TRC-20': 'TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE',
+        'BTC': 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh',
+        'ETH': '0x71C7656EC7ab88b098defB751B7401B5f6d8976F'
+      }
+    };
+
+    const DEFAULT_RATES = [
+      {
+        mode: 'Air',
+        baseRate: 145.00,
+        perKgRate: 14.50,
+        fuelSurchargePct: 12,
+        taxPct: 7.5,
+        corridorMultipliers: { domestic: 1.0, continental: 1.25, international: 1.55 },
+        transitDays: { domestic: '1–2 Days', continental: '2–3 Days', international: '3–5 Days' }
+      },
+      {
+        mode: 'Sea',
+        baseRate: 320.00,
+        perKgRate: 3.10,
+        fuelSurchargePct: 9,
+        taxPct: 7.5,
+        corridorMultipliers: { domestic: 1.0, continental: 1.2, international: 1.5 },
+        transitDays: { domestic: '3–5 Days', continental: '8–14 Days', international: '18–28 Days' }
+      },
+      {
+        mode: 'Land',
+        baseRate: 32.00,
+        perKgRate: 1.80,
+        fuelSurchargePct: 8,
+        taxPct: 7.5,
+        corridorMultipliers: { domestic: 1.0, continental: 1.35, international: 1.75 },
+        transitDays: { domestic: '1–2 Days', continental: '3–6 Days', international: '6–10 Days' }
+      }
+    ];
+
+    const SEED_SHIPMENTS = [
+      {
+        trackingId: 'CRG-849201-NG',
+        invoiceNumber: 'INV-2026-849201',
+        mode: 'Air',
+        corridor: 'international',
+        origin: 'Lagos, Nigeria (LOS)',
+        destination: 'London, United Kingdom (LHR)',
+        weightKg: 14.5,
+        statusStage: 2,
+        statusLabel: 'In Transit — Air Hub',
+        trackingSection: 'International Air Cargo Terminal',
+        eta: '2026-11-30',
+        createdAt: '2026-11-24T08:15:00Z',
+        updatedAt: '2026-11-27T06:40:00Z',
+        sender: {
+          name: 'Apex Trading Ltd',
+          phone: '+234 803 410 9921',
+          email: 'exports@apextrading.ng',
+          address: '14 Wharf Road, Apapa, Lagos, Nigeria'
+        },
+        receiver: {
+          name: 'Westminster Supply Co.',
+          phone: '+44 20 7946 0812',
+          email: 'receiving@westminstersupply.co.uk',
+          address: '42 Victoria Street, Westminster, London SW1H 0EU, UK'
+        },
+        pricing: {
+          baseFare: 145.00,
+          weightCharge: 210.25,
+          corridorMultiplier: 1.50,
+          corridorAdjustment: 177.63,
+          surcharge: 64.92,
+          tax: 44.70,
+          total: 642.50
+        },
+        payment: {
+          method: 'Card',
+          subMethod: 'Corporate Visa •••• 4821',
+          reference: 'AUTH-992841-VS',
+          status: 'Paid',
+          paidAt: '2026-11-24T08:16:00Z'
+        },
+        events: [
+          {
+            timestamp: '2026-11-24T08:15:00Z',
+            stageIdx: 0,
+            stageLabel: 'Booked',
+            location: 'Lagos Victoria Island Office',
+            trackingSection: 'Origin Intake Warehouse',
+            comment: 'Air waybill issued and commercial invoice verified for export corridor LOS-LHR.',
+            author: 'Samuel Adeyemi'
+          },
+          {
+            timestamp: '2026-11-25T11:30:00Z',
+            stageIdx: 1,
+            stageLabel: 'Picked Up',
+            location: 'Murtala Muhammed Cargo Village (LOS)',
+            trackingSection: 'Regional Sorting Facility',
+            comment: 'Consignment weighed at 14.5 kg, security screened, and sealed in ULD container AKE-4421.',
+            author: 'Tunde Bakare'
+          },
+          {
+            timestamp: '2026-11-27T06:40:00Z',
+            stageIdx: 2,
+            stageLabel: 'In Transit',
+            location: 'International Air Cargo Terminal (LOS → LHR)',
+            trackingSection: 'International Air Cargo Terminal',
+            comment: 'Departed Lagos air cargo apron aboard freighter AFX-308 bound for London Heathrow.',
+            author: 'Air Operations Desk'
+          }
+        ]
+      },
+      {
+        trackingId: 'CRG-510944-US',
+        invoiceNumber: 'INV-2026-510944',
+        mode: 'Sea',
+        corridor: 'international',
+        origin: 'Shanghai, China (SHA)',
+        destination: 'Houston, USA (HOU)',
+        weightKg: 420.0,
+        statusStage: 3,
+        statusLabel: 'Customs Clearance',
+        trackingSection: 'Port Customs & Inspection Bay',
+        eta: '2026-12-03',
+        createdAt: '2026-11-04T03:20:00Z',
+        updatedAt: '2026-11-27T09:10:00Z',
+        sender: {
+          name: 'Shenzhen Precision Mfg.',
+          phone: '+86 21 5089 4412',
+          email: 'logistics@shenzhenprecision.cn',
+          address: 'No. 88 Waigaoqiao Free Trade Zone, Pudong, Shanghai, China'
+        },
+        receiver: {
+          name: 'Gulf Coast Industrial',
+          phone: '+1 713 555 0194',
+          email: 'imports@gulfcoastindustrial.com',
+          address: '11500 Ship Channel Blvd, Houston, TX 77015, USA'
+        },
+        pricing: {
+          baseFare: 320.00,
+          weightCharge: 1302.00,
+          corridorMultiplier: 1.50,
+          corridorAdjustment: 811.00,
+          surcharge: 255.20,
+          tax: 201.80,
+          total: 2890.00
+        },
+        payment: {
+          method: 'Bank Deposit',
+          subMethod: 'International Wire Transfer',
+          reference: 'WIRE-SHA-2026-5109',
+          status: 'Paid',
+          paidAt: '2026-11-04T04:05:00Z'
+        },
+        events: [
+          {
+            timestamp: '2026-11-04T03:20:00Z',
+            stageIdx: 0,
+            stageLabel: 'Booked',
+            location: 'Shanghai Port Logistics Annex',
+            trackingSection: 'Origin Intake Warehouse',
+            comment: 'Bill of Lading confirmed for 420.0 kg palletized industrial tooling (HS 8466).',
+            author: 'Mei Lin Chen'
+          },
+          {
+            timestamp: '2026-11-06T16:45:00Z',
+            stageIdx: 1,
+            stageLabel: 'Picked Up',
+            location: 'Yangshan Deep-Water Port (SHA)',
+            trackingSection: 'Regional Sorting Facility',
+            comment: 'Loaded into consolidated 40ft container MSKU-774920-4 after fumigation check.',
+            author: 'Port Terminal Ops'
+          },
+          {
+            timestamp: '2026-11-15T12:00:00Z',
+            stageIdx: 2,
+            stageLabel: 'In Transit',
+            location: 'Panama Canal Transit Corridor',
+            trackingSection: 'International Air Cargo Terminal',
+            comment: 'Vessel MV Apex Meridian cleared Gatun Locks en route to Port of Houston.',
+            author: 'Maritime Dispatch'
+          },
+          {
+            timestamp: '2026-11-27T09:10:00Z',
+            stageIdx: 3,
+            stageLabel: 'Customs / Hub Check',
+            location: 'Port of Houston Bayport Terminal (HOU)',
+            trackingSection: 'Port Customs & Inspection Bay',
+            comment: 'Container discharged at Bayport terminal; CBP entry documentation under final review.',
+            author: 'Houston Customs Desk'
+          }
+        ]
+      },
+      {
+        trackingId: 'CRG-773120-GB',
+        invoiceNumber: 'INV-2026-773120',
+        mode: 'Land',
+        corridor: 'domestic',
+        origin: 'Abuja, Nigeria',
+        destination: 'Lagos, Nigeria',
+        weightKg: 38.0,
+        statusStage: 4,
+        statusLabel: 'Out for Delivery',
+        trackingSection: 'Last-Mile Dispatch Hub',
+        eta: '2026-11-27',
+        createdAt: '2026-11-25T07:00:00Z',
+        updatedAt: '2026-11-27T07:55:00Z',
+        sender: {
+          name: 'Northern Agro Hubs',
+          phone: '+234 809 312 7780',
+          email: 'dispatch@northernagro.ng',
+          address: 'Plot 24 Idu Industrial Layout, Abuja, Nigeria'
+        },
+        receiver: {
+          name: 'Victoria Island Cold Chain',
+          phone: '+234 802 664 1098',
+          email: 'ops@vicoldchain.ng',
+          address: '9A Akin Adesola Street, Victoria Island, Lagos, Nigeria'
+        },
+        pricing: {
+          baseFare: 32.00,
+          weightCharge: 68.40,
+          corridorMultiplier: 1.0,
+          corridorAdjustment: 0.00,
+          surcharge: 9.37,
+          tax: 8.23,
+          total: 118.00
+        },
+        payment: {
+          method: 'Crypto',
+          subMethod: 'USDT TRC-20',
+          reference: '0x9b4f21c8e7a04d19f83c773120gb',
+          status: 'Paid',
+          paidAt: '2026-11-25T07:08:00Z'
+        },
+        events: [
+          {
+            timestamp: '2026-11-25T07:00:00Z',
+            stageIdx: 0,
+            stageLabel: 'Booked',
+            location: 'Abuja Central Freight Depot',
+            trackingSection: 'Origin Intake Warehouse',
+            comment: 'Overland express booking settled via USDT TRC-20; insulated crates tagged.',
+            author: 'Samuel Adeyemi'
+          },
+          {
+            timestamp: '2026-11-25T14:20:00Z',
+            stageIdx: 1,
+            stageLabel: 'Picked Up',
+            location: 'Idu Industrial Layout, Abuja',
+            trackingSection: 'Regional Sorting Facility',
+            comment: '38.0 kg consignment collected by fleet van AFX-TRK-19.',
+            author: 'Ibrahim Musa'
+          },
+          {
+            timestamp: '2026-11-26T18:10:00Z',
+            stageIdx: 2,
+            stageLabel: 'In Transit',
+            location: 'Ibadan Express Relay Station',
+            trackingSection: 'Regional Transit Hub',
+            comment: 'Overnight line-haul transit on schedule; seal integrity confirmed.',
+            author: 'Line-Haul Control'
+          },
+          {
+            timestamp: '2026-11-27T07:55:00Z',
+            stageIdx: 4,
+            stageLabel: 'Out for Delivery',
+            location: 'Lagos Island Last-Mile Hub',
+            trackingSection: 'Last-Mile Dispatch Hub',
+            comment: 'Assigned to courier Chinedu Okafor (Vehicle LAG-448-KX) for morning Victoria Island drop.',
+            author: 'Lagos Dispatch Desk'
+          }
+        ]
+      }
+    ];
+
+    /* -----------------------------------------------------------------------
+     * 2. CourierStore: Async IndexedDB ("ApexCourierDB") + localStorage Mirror
+     * --------------------------------------------------------------------- */
+    const CourierStore = (() => {
+      const DB_NAME = 'ApexCourierDB';
+      const DB_VERSION = 1;
+      const LS_KEY = 'ApexCourierDB_mirror_v1';
+      const STORES = ['shipments', 'users', 'rates', 'settings'];
+
+      let db = null;
+      let useMemoryMirror = false;
+      let cache = {
+        shipments: [],
+        users: [],
+        rates: [],
+        settings: []
+      };
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function saveMirror() {
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify(cache));
+        } catch (err) {
+          console.warn('localStorage mirror unavailable:', err);
+        }
+      }
+
+      function loadMirror() {
+        try {
+          const raw = localStorage.getItem(LS_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.shipments)) return parsed;
+        } catch (err) {
+          console.warn('localStorage mirror read skipped:', err);
+        }
+        return null;
+      }
+
+      function openIDB() {
+        return new Promise((resolve, reject) => {
+          if (typeof indexedDB === 'undefined') {
+            reject(new Error('IndexedDB unsupported'));
+            return;
+          }
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = (e) => {
+            const database = e.target.result;
+            if (!database.objectStoreNames.contains('shipments')) {
+              database.createObjectStore('shipments', { keyPath: 'trackingId' });
+            }
+            if (!database.objectStoreNames.contains('users')) {
+              database.createObjectStore('users', { keyPath: 'username' });
+            }
+            if (!database.objectStoreNames.contains('rates')) {
+              database.createObjectStore('rates', { keyPath: 'mode' });
+            }
+            if (!database.objectStoreNames.contains('settings')) {
+              database.createObjectStore('settings', { keyPath: 'key' });
+            }
+          };
+          req.onsuccess = (e) => resolve(e.target.result);
+          req.onerror = (e) => reject(e.target.error || new Error('IndexedDB open failed'));
+        });
+      }
+
+      function idbGetAll(storeName) {
+        return new Promise((resolve, reject) => {
+          if (!db) {
+            resolve(clone(cache[storeName] || []));
+            return;
+          }
+          const tx = db.transaction(storeName, 'readonly');
+          const req = tx.objectStore(storeName).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function idbPut(storeName, record) {
+        return new Promise((resolve, reject) => {
+          if (!db) {
+            resolve();
+            return;
+          }
+          const tx = db.transaction(storeName, 'readwrite');
+          tx.objectStore(storeName).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      function upsertCache(storeName, keyField, record) {
+        const list = cache[storeName] || [];
+        const idx = list.findIndex((item) => item[keyField] === record[keyField]);
+        if (idx >= 0) {
+          list[idx] = clone(record);
+        } else {
+          list.push(clone(record));
+        }
+        cache[storeName] = list;
+        saveMirror();
+      }
+
+      async function init() {
+        try {
+          db = await openIDB();
+          const [shipments, users, rates, settings] = await Promise.all(
+            STORES.map((s) => idbGetAll(s))
+          );
+
+          const hasIDBData = shipments.length > 0 || users.length > 0 || rates.length > 0;
+          if (hasIDBData) {
+            cache = { shipments, users, rates, settings };
+          } else {
+            const mirror = loadMirror();
+            if (mirror && mirror.shipments.length > 0) {
+              cache = mirror;
+            } else {
+              cache = {
+                shipments: clone(SEED_SHIPMENTS),
+                users: [clone(SEED_USER)],
+                rates: clone(DEFAULT_RATES),
+                settings: [clone(SEED_SETTINGS)]
+              };
+            }
+            // Write initial records into IndexedDB
+            for (const s of cache.shipments) await idbPut('shipments', s);
+            for (const u of cache.users) await idbPut('users', u);
+            for (const r of cache.rates) await idbPut('rates', r);
+            for (const st of cache.settings) await idbPut('settings', st);
+          }
+
+          // Ensure all required baseline stores exist
+          if (!cache.users.length) {
+            cache.users = [clone(SEED_USER)];
+            await idbPut('users', cache.users[0]);
+          }
+          if (!cache.rates.length) {
+            cache.rates = clone(DEFAULT_RATES);
+            for (const r of cache.rates) await idbPut('rates', r);
+          }
+          if (!cache.settings.length) {
+            cache.settings = [clone(SEED_SETTINGS)];
+            await idbPut('settings', cache.settings[0]);
+          }
+          saveMirror();
+        } catch (err) {
+          console.warn('Switching CourierStore to localStorage fallback:', err);
+          useMemoryMirror = true;
+          const mirror = loadMirror();
+          if (mirror && mirror.shipments.length > 0) {
+            cache = mirror;
+          } else {
+            cache = {
+              shipments: clone(SEED_SHIPMENTS),
+              users: [clone(SEED_USER)],
+              rates: clone(DEFAULT_RATES),
+              settings: [clone(SEED_SETTINGS)]
+            };
+            saveMirror();
+          }
+        }
+      }
+
+      return {
+        init,
+        async getShipments() {
+          if (!useMemoryMirror && db) {
+            cache.shipments = await idbGetAll('shipments');
+            saveMirror();
+          }
+          return clone(cache.shipments).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+        },
+        async getShipment(trackingId) {
+          const norm = String(trackingId || '').trim().toUpperCase();
+          const all = await this.getShipments();
+          return all.find((s) => s.trackingId.toUpperCase() === norm) || null;
+        },
+        async saveShipment(shipment) {
+          upsertCache('shipments', 'trackingId', shipment);
+          if (!useMemoryMirror && db) await idbPut('shipments', clone(shipment));
+        },
+        async getUsers() {
+          if (!useMemoryMirror && db) {
+            cache.users = await idbGetAll('users');
+            saveMirror();
+          }
+          return clone(cache.users);
+        },
+        async saveUser(user) {
+          upsertCache('users', 'username', user);
+          if (!useMemoryMirror && db) await idbPut('users', clone(user));
+        },
+        async getRates() {
+          if (!useMemoryMirror && db) {
+            cache.rates = await idbGetAll('rates');
+            saveMirror();
+          }
+          const order = { Air: 0, Sea: 1, Land: 2 };
+          return clone(cache.rates).sort((a, b) => (order[a.mode] ?? 9) - (order[b.mode] ?? 9));
+        },
+        async saveRate(rate) {
+          upsertCache('rates', 'mode', rate);
+          if (!useMemoryMirror && db) await idbPut('rates', clone(rate));
+        },
+        async getSettings() {
+          if (!useMemoryMirror && db) {
+            cache.settings = await idbGetAll('settings');
+            saveMirror();
+          }
+          return clone(cache.settings.find((s) => s.key === 'company') || SEED_SETTINGS);
+        },
+        async saveSettings(settingsObj) {
+          upsertCache('settings', 'key', settingsObj);
+          if (!useMemoryMirror && db) await idbPut('settings', clone(settingsObj));
+        }
+      };
+    })();
+
+    /* -----------------------------------------------------------------------
+     * 3. Formatting, Escaping & Freight Pricing Engine
+     * --------------------------------------------------------------------- */
+    function esc(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtCurrency(amount) {
+      const n = Number(amount) || 0;
+      return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return esc(iso);
+      return d.toLocaleString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function fmtDateShort(dateStr) {
+      if (!dateStr) return '—';
+      const d = new Date(dateStr.includes('T') ? dateStr : dateStr + 'T12:00:00Z');
+      if (isNaN(d.getTime())) return esc(dateStr);
+      return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: '2-digit' });
+    }
+
+    function calculateFreightQuote(ratesList, mode, corridor, weightKg) {
+      const rule = ratesList.find((r) => r.mode === mode) || DEFAULT_RATES[0];
+      const w = Math.max(0.1, Number(weightKg) || 0);
+      const mult = Number(rule.corridorMultipliers[corridor]) || 1.0;
+
+      const baseFare = Number(rule.baseRate);
+      const weightCharge = w * Number(rule.perKgRate);
+      const rawSubtotal = baseFare + weightCharge;
+      const corridorAdjusted = rawSubtotal * mult;
+      const corridorAdjustment = corridorAdjusted - rawSubtotal;
+      const surcharge = corridorAdjusted * (Number(rule.fuelSurchargePct) / 100);
+      const preTax = corridorAdjusted + surcharge;
+      const tax = preTax * (Number(rule.taxPct) / 100);
+      const total = preTax + tax;
+
+      return {
+        mode: rule.mode,
+        corridor,
+        corridorLabel: CORRIDOR_LABELS[corridor] || corridor,
+        weightKg: w,
+        baseFare: Number(baseFare.toFixed(2)),
+        weightCharge: Number(weightCharge.toFixed(2)),
+        corridorMultiplier: mult,
+        corridorAdjustment: Number(corridorAdjustment.toFixed(2)),
+        fuelSurchargePct: Number(rule.fuelSurchargePct),
+        surcharge: Number(surcharge.toFixed(2)),
+        taxPct: Number(rule.taxPct),
+        tax: Number(tax.toFixed(2)),
+        total: Number(total.toFixed(2)),
+        transit: (rule.transitDays && rule.transitDays[corridor]) || '3–5 Days'
+      };
+    }
+
+    function generateTrackingId(destination) {
+      const num = Math.floor(100000 + Math.random() * 900000);
+      const match = String(destination || '').match(/\(([A-Z]{2,3})\)/);
+      const suffix = match ? match[1].slice(0, 2) : 'GL';
+      return `CRG-${num}-${suffix}`;
+    }
+
+    function defaultEtaForMode(mode, corridor) {
+      const daysMap = {
+        Air: { domestic: 2, continental: 3, international: 5 },
+        Sea: { domestic: 5, continental: 12, international: 21 },
+        Land: { domestic: 2, continental: 5, international: 8 }
+      };
+      const days = (daysMap[mode] && daysMap[mode][corridor]) || 4;
+      const target = new Date();
+      target.setDate(target.getDate() + days);
+      return target.toISOString().split('T')[0];
+    }
+
+    function stageColorText(stageIdx) {
+      if (stageIdx >= 5) return 'text-emerald-700';
+      if (stageIdx === 3 || stageIdx === 4) return 'text-[#B45309]';
+      return 'text-[#0F172A]';
+    }
+
+    function safeIcons() {
+      if (typeof lucide !== 'undefined' && lucide.createIcons) {
+        lucide.createIcons();
+      }
+    }
+
+    function renderBarcodeInto(svgEl, value, height = 48) {
+      if (!svgEl) return;
+      try {
+        if (typeof JsBarcode !== 'undefined') {
+          JsBarcode(svgEl, value, {
+            format: 'CODE128',
+            lineColor: '#0F172A',
+            width: 1.7,
+            height: height,
+            displayValue: true,
+            font: 'JetBrains Mono',
+            fontSize: 12,
+            margin: 6,
+            background: '#FFFFFF'
+          });
+        }
+      } catch (err) {
+        console.warn('JsBarcode render fallback:', err);
+      }
+    }
+
+    function renderQRInto(containerEl, payloadString, size = 112) {
+      if (!containerEl) return;
+      containerEl.innerHTML = '';
+      try {
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(containerEl, {
+            text: payloadString,
+            width: size,
+            height: size,
+            colorDark: '#0F172A',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        }
+      } catch (err) {
+        console.warn('QRCode render fallback:', err);
+      }
+    }
+
+    function qrPayloadForShipment(s) {
+      return JSON.stringify({
+        carrier: 'Apex Freight Logistics',
+        id: s.trackingId,
+        mode: s.mode,
+        route: `${s.origin} -> ${s.destination}`,
+        status: s.statusLabel,
+        section: s.trackingSection,
+        weightKg: s.weightKg
+      });
+    }
+
+    /* -----------------------------------------------------------------------
+     * 4. Main Application Controller
+     * --------------------------------------------------------------------- */
+    const App = (() => {
+      const SESSION_KEY = 'apex_ops_session_user';
+
+      const state = {
+        shipments: [],
+        rates: [],
+        settings: SEED_SETTINGS,
+        currentUser: null,
+        activeView: 'public',
+        activeSection: 'overview',
+        activePublicTrackingId: 'CRG-849201-NG',
+        publicCalcMode: 'Air',
+        createMode: 'Air',
+        paymentMethod: 'Card',
+        cryptoAsset: 'USDT TRC-20',
+        dirModeFilter: 'All',
+        payLedgerFilter: 'All',
+        pendingQuoteTransfer: null,
+        activeUpdateId: null
+      };
+
+      function toast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        const accent = type === 'error'
+          ? 'bg-[#C8102E] text-white border-[#A50D25]'
+          : 'bg-[#0F172A] text-white border-slate-700';
+        el.className = `pointer-events-auto px-4 py-3 rounded-md border text-xs font-medium shadow-lg flex items-center justify-between gap-3 fade-slide-in ${accent}`;
+        el.innerHTML = `<span>${esc(message)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 180ms ease';
+          setTimeout(() => el.remove(), 200);
+        }, 3200);
+      }
+
+      async function reloadData() {
+        const [shipments, rates, settings] = await Promise.all([
+          CourierStore.getShipments(),
+          CourierStore.getRates(),
+          CourierStore.getSettings()
+        ]);
+        state.shipments = shipments;
+        state.rates = rates;
+        state.settings = settings;
+      }
+
+      async function init() {
+        await CourierStore.init();
+        await reloadData();
+
+        // Restore signed-in session if persisted
+        try {
+          const savedUser = sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY);
+          if (savedUser) {
+            const users = await CourierStore.getUsers();
+            const found = users.find((u) => u.username === savedUser);
+            if (found) state.currentUser = found;
+          }
+        } catch (_) {}
+
+        // Initialize Public Portal
+        renderQuickChips();
+        updateAuthHeaderButton();
+        setPublicCalcMode('Air');
+        renderPublicTrackingResult(state.activePublicTrackingId);
+
+        // Initialize Dashboard form defaults
+        setCreateMode('Air');
+        setPaymentMethod('Card');
+        setCryptoAsset('USDT TRC-20');
+        setDirectoryModeFilter('All');
+        setPaymentLedgerFilter('All');
+        syncSettlementInstructionsUI();
+
+        safeIcons();
+      }
+
+      /* -------------------- Public Navigation & Tracking -------------------- */
+      function scrollToPublicSection(id) {
+        if (state.activeView !== 'public') {
+          showPublicPortal();
+        }
+        const target = document.getElementById(id);
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function updateAuthHeaderButton() {
+        const btn = document.getElementById('header-auth-btn');
+        const pubCta = document.getElementById('pub-book-cta');
+        if (state.currentUser) {
+          if (btn) btn.textContent = 'Open Dashboard';
+          if (pubCta) pubCta.querySelector('span').textContent = 'Book This Quote in Dashboard';
+        } else {
+          if (btn) btn.textContent = 'Sign In';
+          if (pubCta) pubCta.querySelector('span').textContent = 'Sign In to Book Shipment';
+        }
+      }
+
+      function renderQuickChips() {
+        const container = document.getElementById('public-quick-chips');
+        if (!container) return;
+        const featured = state.shipments.slice(0, 5);
+        container.innerHTML = featured.map((s) => {
+          const isActive = s.trackingId === state.activePublicTrackingId;
+          return `
+            <button
+              type="button"
+              onclick="App.trackById('${esc(s.trackingId)}')"
+              class="font-mono tabular-nums px-2.5 py-1 rounded text-xs font-medium border transition-colors cursor-pointer ${
+                isActive
+                  ? 'bg-[#0F172A] text-white border-[#0F172A]'
+                  : 'bg-[#F8FAFC] text-slate-700 border-slate-300 hover:border-[#0F172A] hover:text-[#0F172A]'
+              }"
+            >
+              ${esc(s.trackingId)}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function handlePublicTrackSubmit(e) {
+        e.preventDefault();
+        const input = document.getElementById('public-track-input');
+        const id = (input ? input.value : '').trim();
+        if (!id) {
+          toast('Enter a tracking number to search.', 'error');
+          return;
+        }
+        trackById(id);
+      }
+
+      async function trackById(trackingId) {
+        const input = document.getElementById('public-track-input');
+        if (input) input.value = trackingId;
+        state.activePublicTrackingId = trackingId.trim().toUpperCase();
+        await reloadData();
+        renderQuickChips();
+        renderPublicTrackingResult(state.activePublicTrackingId);
+      }
+
+      function renderPublicTrackingResult(trackingId) {
+        const container = document.getElementById('public-tracking-result');
+        if (!container) return;
+
+        const norm = String(trackingId || '').trim().toUpperCase();
+        const shipment = state.shipments.find((s) => s.trackingId.toUpperCase() === norm);
+
+        if (!shipment) {
+          container.innerHTML = `
+            <div class="bg-white border border-slate-200 rounded-lg p-8 text-center">
+              <p class="font-display text-lg font-bold text-[#0F172A]">Consignment Not Found</p>
+              <p class="mt-2 text-sm text-slate-600 max-w-md mx-auto">
+                No shipment matches <span class="font-mono font-semibold text-[#0F172A]">${esc(trackingId)}</span>. Verify the waybill number or select an active consignment above.
+              </p>
+              <button type="button" onclick="App.trackById('CRG-849201-NG')" class="mt-5 px-4 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-md hover:bg-slate-800 cursor-pointer">
+                Load CRG-849201-NG
+              </button>
+            </div>
+          `;
+          return;
+        }
+
+        const modeIcon = shipment.mode === 'Air' ? 'plane' : shipment.mode === 'Sea' ? 'ship' : 'truck';
+        const sortedEvents = [...(shipment.events || [])].sort(
+          (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
+        );
+
+        const stepperHtml = STAGES.map((stage) => {
+          const completed = shipment.statusStage > stage.idx;
+          const current = shipment.statusStage === stage.idx;
+          const dotClass = completed
+            ? 'bg-[#0F172A] text-white border-[#0F172A]'
+            : current
+              ? 'bg-[#C8102E] text-white border-[#C8102E] ring-4 ring-[#C8102E]/15'
+              : 'bg-white text-slate-400 border-slate-300';
+          const textClass = completed || current ? 'text-[#0F172A] font-semibold' : 'text-slate-400';
+
+          return `
+            <div class="flex flex-col items-start sm:items-center relative flex-1 min-w-[110px]">
+              <div class="flex items-center w-full">
+                <div class="hidden sm:block h-0.5 flex-1 ${stage.idx === 0 ? 'bg-transparent' : (shipment.statusStage >= stage.idx ? 'bg-[#0F172A]' : 'bg-slate-200')}"></div>
+                <div class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-mono font-bold shrink-0 ${dotClass}">
+                  ${completed ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : (stage.idx + 1)}
+                </div>
+                <div class="hidden sm:block h-0.5 flex-1 ${stage.idx === STAGES.length - 1 ? 'bg-transparent' : (shipment.statusStage > stage.idx ? 'bg-[#0F172A]' : 'bg-slate-200')}"></div>
+              </div>
+              <span class="mt-2 text-xs sm:text-center leading-tight ${textClass}">${esc(stage.label)}</span>
+            </div>
+          `;
+        }).join('');
+
+        const timelineHtml = sortedEvents.map((ev, index) => `
+          <div class="relative pl-6 pb-5 ${index === sortedEvents.length - 1 ? 'pb-0' : 'border-l border-slate-200'}">
+            <span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#F59E0B] ring-4 ring-[#F59E0B]/20' : 'bg-slate-400'}"></span>
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <p class="text-sm font-semibold text-[#0F172A]">${esc(ev.stageLabel)} · <span class="text-slate-600 font-medium">${esc(ev.trackingSection)}</span></p>
+              <time class="font-mono tabular-nums text-xs text-slate-500">${fmtDateTime(ev.timestamp)}</time>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">${esc(ev.location)} · Logged by ${esc(ev.author || 'Dispatch Control')}</p>
+            <p class="text-sm text-slate-700 mt-2 leading-relaxed">${esc(ev.comment)}</p>
+          </div>
+        `).join('');
+
+        container.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-lg overflow-hidden fade-slide-in">
+            <!-- Header Bar -->
+            <div class="p-6 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                  <span class="inline-flex items-center gap-1 font-semibold text-[#0F172A]">
+                    <i data-lucide="${modeIcon}" class="w-3.5 h-3.5 text-[#C8102E]"></i>
+                    ${esc(shipment.mode)} Freight
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>${esc(CORRIDOR_LABELS[shipment.corridor] || shipment.corridor)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span class="font-mono tabular-nums">${Number(shipment.weightKg).toFixed(1)} kg</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Invoice <span class="font-mono tabular-nums text-[#0F172A]">${esc(shipment.invoiceNumber)}</span></span>
+                </div>
+                <div class="mt-1.5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <h2 class="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#0F172A]">${esc(shipment.trackingId)}</h2>
+                  <span class="text-sm font-semibold ${stageColorText(shipment.statusStage)}">${esc(shipment.statusLabel)}</span>
+                </div>
+              </div>
+
+              <!-- Document Print Actions -->
+              <div class="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onclick="App.openDocumentModal('${esc(shipment.trackingId)}', 'waybill')"
+                  class="px-4 py-2.5 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-md transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                >
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  <span>Print Shipping Slip (Waybill)</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="App.openDocumentModal('${esc(shipment.trackingId)}', 'invoice')"
+                  class="px-4 py-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-[#0F172A] text-xs font-semibold rounded-md transition-colors flex items-center gap-2 cursor-pointer whitespace-nowrap"
+                >
+                  <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                  <span>Print Invoice</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Route, ETA & Active Section Strip -->
+            <div class="grid grid-cols-1 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 bg-[#F8FAFC] border-b border-slate-200">
+              <div class="p-4 sm:px-6">
+                <p class="text-xs text-slate-500">Origin</p>
+                <p class="text-sm font-semibold text-[#0F172A] mt-0.5">${esc(shipment.origin)}</p>
+              </div>
+              <div class="p-4 sm:px-6">
+                <p class="text-xs text-slate-500">Destination</p>
+                <p class="text-sm font-semibold text-[#0F172A] mt-0.5">${esc(shipment.destination)}</p>
+              </div>
+              <div class="p-4 sm:px-6">
+                <p class="text-xs text-slate-500">Current Tracking Section</p>
+                <p class="text-sm font-semibold text-[#B45309] mt-0.5">${esc(shipment.trackingSection)}</p>
+              </div>
+              <div class="p-4 sm:px-6">
+                <p class="text-xs text-slate-500">Estimated Delivery</p>
+                <p class="font-mono tabular-nums text-sm font-semibold text-[#0F172A] mt-0.5">${fmtDateShort(shipment.eta)}</p>
+              </div>
+            </div>
+
+            <!-- 6-Stage Progress Stepper -->
+            <div class="p-6 border-b border-slate-200 overflow-x-auto">
+              <div class="flex items-start justify-between gap-2 min-w-[640px]">
+                ${stepperHtml}
+              </div>
+            </div>
+
+            <!-- Lower Split: Comments Timeline + Barcode/QR & Parties -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+              <!-- Tracking Comments & Notes Log -->
+              <div class="lg:col-span-7 p-6">
+                <div class="flex items-center justify-between mb-5">
+                  <h3 class="font-display text-base font-bold text-[#0F172A]">Tracking Section &amp; Comments Log</h3>
+                  <span class="font-mono tabular-nums text-xs text-slate-500">${sortedEvents.length} recorded updates</span>
+                </div>
+                <div class="ml-1.5">
+                  ${timelineHtml}
+                </div>
+              </div>
+
+              <!-- Scannable Barcode, QR Code & Consignment Summary -->
+              <div class="lg:col-span-5 p-6 space-y-6 bg-[#F8FAFC]/50">
+                <div>
+                  <h3 class="font-display text-sm font-bold text-[#0F172A] mb-3">Scannable Barcode &amp; Verification QR</h3>
+                  <div class="bg-white border border-slate-200 rounded-md p-4 space-y-4">
+                    <div class="flex justify-center overflow-x-auto">
+                      <svg id="public-barcode-svg"></svg>
+                    </div>
+                    <div class="pt-3 border-t border-slate-100 flex items-center gap-4">
+                      <div id="public-qr-box" class="bg-white p-1.5 border border-slate-200 rounded shrink-0"></div>
+                      <div class="text-xs text-slate-600 space-y-1 min-w-0">
+                        <p class="font-semibold text-[#0F172A]">Digital Waybill Verification</p>
+                        <p>Scan to verify tracking ID, corridor route, chargeable weight, and active facility section.</p>
+                        <p class="font-mono tabular-nums text-[11px] text-slate-500">Updated ${fmtDateTime(shipment.updatedAt)}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Sender / Receiver / Settlement Metadata -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200 text-xs">
+                  <div>
+                    <p class="text-slate-500 font-medium">Shipper</p>
+                    <p class="font-semibold text-[#0F172A] mt-0.5">${esc(shipment.sender.name)}</p>
+                    <p class="text-slate-600 mt-0.5">${esc(shipment.sender.address)}</p>
+                  </div>
+                  <div>
+                    <p class="text-slate-500 font-medium">Consignee</p>
+                    <p class="font-semibold text-[#0F172A] mt-0.5">${esc(shipment.receiver.name)}</p>
+                    <p class="text-slate-600 mt-0.5">${esc(shipment.receiver.address)}</p>
+                  </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-xs">
+                  <span class="text-slate-500">Freight Settlement · ${esc(shipment.payment.status)} via ${esc(shipment.payment.method)}${shipment.payment.subMethod ? ' (' + esc(shipment.payment.subMethod) + ')' : ''}</span>
+                  <span class="font-mono tabular-nums text-sm font-bold text-[#0F172A]">${fmtCurrency(shipment.pricing.total)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Mount live Barcode & QR
+        renderBarcodeInto(document.getElementById('public-barcode-svg'), shipment.trackingId, 46);
+        renderQRInto(document.getElementById('public-qr-box'), qrPayloadForShipment(shipment), 92);
+        safeIcons();
+      }
+
+      /* -------------------- Public Rate Calculator -------------------- */
+      function setPublicCalcMode(mode) {
+        state.publicCalcMode = mode;
+        document.querySelectorAll('.pub-mode-btn').forEach((btn) => {
+          const active = btn.dataset.pubMode === mode;
+          btn.className = `pub-mode-btn py-2.5 px-3 text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            active ? 'bg-white text-[#0F172A] shadow-sm' : 'text-slate-600 hover:text-[#0F172A]'
+          }`;
+        });
+        updatePublicQuote();
+      }
+
+      function updatePublicQuote() {
+        const corridor = document.getElementById('pub-calc-corridor')?.value || 'international';
+        const weight = parseFloat(document.getElementById('pub-calc-weight')?.value) || 0;
+        const q = calculateFreightQuote(state.rates, state.publicCalcMode, corridor, weight);
+
+        const setText = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        setText('pub-quote-mode-label', `${q.mode} Freight · ${q.corridorLabel}`);
+        setText('pub-quote-transit', q.transit);
+        setText('pub-q-base', fmtCurrency(q.baseFare));
+        setText('pub-q-weight-label', `Weight Charge (${q.weightKg.toFixed(1)} kg)`);
+        setText('pub-q-weight', fmtCurrency(q.weightCharge));
+        setText('pub-q-zone-label', `Zone Multiplier (${q.corridorMultiplier.toFixed(2)}×)`);
+        setText('pub-q-zone', fmtCurrency(q.corridorAdjustment));
+        setText('pub-q-surcharge-label', `Fuel & Handling (${q.fuelSurchargePct}%)`);
+        setText('pub-q-surcharge', fmtCurrency(q.surcharge));
+        setText('pub-q-tax-label', `Freight Tax (${q.taxPct}%)`);
+        setText('pub-q-tax', fmtCurrency(q.tax));
+        setText('pub-q-total', fmtCurrency(q.total));
+      }
+
+      function proceedToBookFromPublicQuote() {
+        state.pendingQuoteTransfer = {
+          mode: state.publicCalcMode,
+          origin: document.getElementById('pub-calc-origin')?.value.trim() || '',
+          destination: document.getElementById('pub-calc-destination')?.value.trim() || '',
+          corridor: document.getElementById('pub-calc-corridor')?.value || 'international',
+          weightKg: parseFloat(document.getElementById('pub-calc-weight')?.value) || 10
+        };
+
+        if (state.currentUser) {
+          showDashboard('create');
+          applyPendingQuoteTransfer();
+        } else {
+          openModal('auth-modal');
+          setTimeout(() => document.getElementById('auth-username')?.focus(), 50);
+        }
+      }
+
+      function applyPendingQuoteTransfer() {
+        if (!state.pendingQuoteTransfer) return;
+        const q = state.pendingQuoteTransfer;
+        state.pendingQuoteTransfer = null;
+        setCreateMode(q.mode);
+        if (q.origin) document.getElementById('cs-origin').value = q.origin;
+        if (q.destination) document.getElementById('cs-destination').value = q.destination;
+        document.getElementById('cs-corridor').value = q.corridor;
+        document.getElementById('cs-weight').value = q.weightKg;
+        document.getElementById('cs-eta').value = defaultEtaForMode(q.mode, q.corridor);
+        updateCreateQuote();
+        toast('Quote parameters transferred to booking form.');
+      }
+
+      /* -------------------- Authentication & View Switching -------------------- */
+      function openAuthOrDashboard() {
+        if (state.currentUser) {
+          showDashboard('overview');
+        } else {
+          openModal('auth-modal');
+          setTimeout(() => document.getElementById('auth-username')?.focus(), 50);
+        }
+      }
+
+      function fillOperatorCredentials() {
+        document.getElementById('auth-username').value = 'ops.user';
+        document.getElementById('auth-password').value = 'Courier2026!';
+      }
+
+      async function handleSignIn(e) {
+        e.preventDefault();
+        const username = document.getElementById('auth-username').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const errEl = document.getElementById('auth-error');
+        errEl.classList.add('hidden');
+
+        const users = await CourierStore.getUsers();
+        const user = users.find((u) => u.username === username && u.password === password);
+
+        if (!user) {
+          errEl.textContent = 'Invalid username or password. Verify credentials and try again.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        state.currentUser = user;
+        try {
+          sessionStorage.setItem(SESSION_KEY, user.username);
+          localStorage.setItem(SESSION_KEY, user.username);
+        } catch (_) {}
+
+        closeModal('auth-modal');
+        document.getElementById('signin-form').reset();
+        updateAuthHeaderButton();
+
+        const targetSection = state.pendingQuoteTransfer ? 'create' : 'overview';
+        showDashboard(targetSection);
+        if (targetSection === 'create') {
+          applyPendingQuoteTransfer();
+        }
+        toast(`Signed in as ${user.fullName}`);
+      }
+
+      function signOut() {
+        state.currentUser = null;
+        try {
+          sessionStorage.removeItem(SESSION_KEY);
+          localStorage.removeItem(SESSION_KEY);
+        } catch (_) {}
+        updateAuthHeaderButton();
+        showPublicPortal();
+        toast('Signed out of operations console.');
+      }
+
+      function showPublicPortal() {
+        state.activeView = 'public';
+        document.getElementById('dashboard-view').classList.add('hidden');
+        document.getElementById('public-view').classList.remove('hidden');
+        renderQuickChips();
+        renderPublicTrackingResult(state.activePublicTrackingId);
+        updatePublicQuote();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      async function showDashboard(section = 'overview') {
+        if (!state.currentUser) {
+          openModal('auth-modal');
+          return;
+        }
+        await reloadData();
+        state.activeView = 'dashboard';
+        document.getElementById('public-view').classList.add('hidden');
+        document.getElementById('dashboard-view').classList.remove('hidden');
+
+        const opNameEl = document.getElementById('dash-operator-name');
+        if (opNameEl) opNameEl.textContent = state.currentUser.fullName;
+
+        switchSection(section);
+      }
+
+      function toggleMobileSidebar(open) {
+        const sidebar = document.getElementById('dashboard-sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (!sidebar || !backdrop) return;
+        if (open) {
+          sidebar.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        } else {
+          sidebar.classList.add('-translate-x-full');
+          backdrop.classList.add('hidden');
+        }
+      }
+
+      function switchSection(sectionId) {
+        state.activeSection = sectionId;
+        toggleMobileSidebar(false);
+
+        const titles = {
+          overview: 'Overview & Directory',
+          create: 'Create Shipment & Rate Calculator',
+          update: 'Shipment Update Form',
+          rates: 'Rate Matrix Manager',
+          payments: 'Payments & Invoices Ledger',
+          profile: 'Profile & Account Settings'
+        };
+        const bc = document.getElementById('dash-breadcrumb-title');
+        if (bc) bc.textContent = titles[sectionId] || 'Operations';
+
+        document.querySelectorAll('.dash-section').forEach((sec) => {
+          sec.classList.toggle('hidden', sec.id !== `section-${sectionId}`);
+        });
+
+        document.querySelectorAll('.dash-nav-btn').forEach((btn) => {
+          const active = btn.dataset.section === sectionId;
+          btn.className = `dash-nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left cursor-pointer ${
+            active
+              ? 'bg-[#C8102E] text-white'
+              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+          }`;
+        });
+
+        if (sectionId === 'overview') {
+          renderKPIs();
+          renderDirectoryTable();
+        } else if (sectionId === 'create') {
+          if (!document.getElementById('cs-eta').value) {
+            document.getElementById('cs-eta').value = defaultEtaForMode(state.createMode, document.getElementById('cs-corridor').value);
+          }
+          syncSettlementInstructionsUI();
+          updateCreateQuote();
+        } else if (sectionId === 'update') {
+          populateUpdateDropdown();
+        } else if (sectionId === 'rates') {
+          renderRatesManager();
+        } else if (sectionId === 'payments') {
+          renderPaymentsLedger();
+        } else if (sectionId === 'profile') {
+          populateProfileForms();
+        }
+
+        safeIcons();
+      }
+
+      /* -------------------- Section 1: Overview & Directory -------------------- */
+      function renderKPIs() {
+        const total = state.shipments.length;
+        const delivered = state.shipments.filter((s) => s.statusStage >= 5).length;
+        const active = total - delivered;
+        const volume = state.shipments.reduce((sum, s) => sum + (Number(s.pricing?.total) || 0), 0);
+
+        document.getElementById('kpi-total').textContent = String(total);
+        document.getElementById('kpi-active').textContent = String(active);
+        document.getElementById('kpi-delivered').textContent = String(delivered);
+        document.getElementById('kpi-volume').textContent = fmtCurrency(volume);
+      }
+
+      function setDirectoryModeFilter(mode) {
+        state.dirModeFilter = mode;
+        document.querySelectorAll('.dir-mode-btn').forEach((btn) => {
+          const active = btn.dataset.dirMode === mode;
+          btn.className = `dir-mode-btn px-3 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+            active ? 'bg-white text-[#0F172A] shadow-sm' : 'text-slate-600 hover:text-[#0F172A]'
+          }`;
+        });
+        renderDirectoryTable();
+      }
+
+      function renderDirectoryTable() {
+        const tbody = document.getElementById('dir-table-body');
+        if (!tbody) return;
+        const q = (document.getElementById('dir-search-input')?.value || '').trim().toLowerCase();
+        const statusFilter = document.getElementById('dir-status-filter')?.value || 'All';
+
+        const filtered = state.shipments.filter((s) => {
+          if (state.dirModeFilter !== 'All' && s.mode !== state.dirModeFilter) return false;
+          if (statusFilter !== 'All' && String(s.statusStage) !== statusFilter) return false;
+          if (q) {
+            const hay = `${s.trackingId} ${s.origin} ${s.destination} ${s.sender.name} ${s.receiver.name} ${s.trackingSection} ${s.statusLabel}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (!filtered.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="py-10 px-4 text-center text-sm text-slate-500">
+                No shipments match the current filter criteria.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((s) => `
+          <tr class="hover:bg-[#F8FAFC] transition-colors">
+            <td class="py-3.5 px-4 align-top">
+              <div class="font-mono tabular-nums font-bold text-[#0F172A]">${esc(s.trackingId)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${esc(s.sender.name)} → ${esc(s.receiver.name)}</div>
+            </td>
+            <td class="py-3.5 px-4 align-top">
+              <div class="text-xs font-semibold text-[#0F172A]">${esc(s.mode)} Freight · <span class="font-normal text-slate-500">ETA ${fmtDateShort(s.eta)}</span></div>
+              <div class="text-xs text-slate-600 mt-0.5">${esc(s.origin)} → ${esc(s.destination)}</div>
+            </td>
+            <td class="py-3.5 px-4 align-top">
+              <div class="text-xs font-semibold ${stageColorText(s.statusStage)}">${esc(s.statusLabel)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${esc(s.trackingSection)}</div>
+            </td>
+            <td class="py-3.5 px-4 align-top text-right font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
+              ${Number(s.weightKg).toFixed(1)} kg
+            </td>
+            <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+              <div class="font-mono tabular-nums font-semibold text-[#0F172A]">${fmtCurrency(s.pricing.total)}</div>
+              <div class="text-[11px] text-slate-500">${esc(s.payment.method)} · ${esc(s.payment.status)}</div>
+            </td>
+            <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" onclick="App.openCodesModal('${esc(s.trackingId)}')" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded text-slate-700 hover:bg-slate-100 cursor-pointer" title="Barcode & QR">Codes</button>
+                <button type="button" onclick="App.openDocumentModal('${esc(s.trackingId)}', 'waybill')" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded text-slate-700 hover:bg-slate-100 cursor-pointer">Slip</button>
+                <button type="button" onclick="App.openDocumentModal('${esc(s.trackingId)}', 'invoice')" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded text-slate-700 hover:bg-slate-100 cursor-pointer">Invoice</button>
+                <button type="button" onclick="App.jumpToUpdate('${esc(s.trackingId)}')" class="px-2.5 py-1.5 text-xs font-semibold bg-[#0F172A] text-white rounded hover:bg-slate-800 cursor-pointer">Update</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      /* -------------------- Section 2: Create Shipment -------------------- */
+      function setCreateMode(mode) {
+        state.createMode = mode;
+        document.querySelectorAll('.create-mode-btn').forEach((btn) => {
+          const active = btn.dataset.createMode === mode;
+          btn.className = `create-mode-btn py-2.5 px-3 text-xs sm:text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            active ? 'bg-white text-[#0F172A] shadow-sm' : 'text-slate-600 hover:text-[#0F172A]'
+          }`;
+        });
+        const corridor = document.getElementById('cs-corridor')?.value || 'international';
+        const etaEl = document.getElementById('cs-eta');
+        if (etaEl) etaEl.value = defaultEtaForMode(mode, corridor);
+        updateCreateQuote();
+      }
+
+      function updateCreateQuote() {
+        const corridor = document.getElementById('cs-corridor')?.value || 'international';
+        const weight = parseFloat(document.getElementById('cs-weight')?.value) || 0;
+        const q = calculateFreightQuote(state.rates, state.createMode, corridor, weight);
+
+        const setText = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+
+        setText('cs-quote-header', `${q.mode} Freight · ${q.corridorLabel}`);
+        setText('cs-quote-transit', q.transit);
+        setText('cs-q-base', fmtCurrency(q.baseFare));
+        setText('cs-q-weight-label', `Weight Charge (${q.weightKg.toFixed(1)} kg)`);
+        setText('cs-q-weight', fmtCurrency(q.weightCharge));
+        setText('cs-q-zone-label', `Zone Multiplier (${q.corridorMultiplier.toFixed(2)}×)`);
+        setText('cs-q-zone', fmtCurrency(q.corridorAdjustment));
+        setText('cs-q-surcharge-label', `Fuel & Handling (${q.fuelSurchargePct}%)`);
+        setText('cs-q-surcharge', fmtCurrency(q.surcharge));
+        setText('cs-q-tax-label', `Tax (${q.taxPct}%)`);
+        setText('cs-q-tax', fmtCurrency(q.tax));
+        setText('cs-q-total', fmtCurrency(q.total));
+      }
+
+      function setPaymentMethod(method) {
+        state.paymentMethod = method;
+        document.querySelectorAll('.pay-method-btn').forEach((btn) => {
+          const active = btn.dataset.payMethod === method;
+          btn.className = `pay-method-btn py-2.5 px-3 text-xs sm:text-sm font-semibold rounded transition-colors flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap ${
+            active ? 'bg-white text-[#0F172A] shadow-sm' : 'text-slate-600 hover:text-[#0F172A]'
+          }`;
+        });
+
+        document.getElementById('pay-panel-card').classList.toggle('hidden', method !== 'Card');
+        document.getElementById('pay-panel-bank').classList.toggle('hidden', method !== 'Bank Deposit');
+        document.getElementById('pay-panel-crypto').classList.toggle('hidden', method !== 'Crypto');
+
+        const summary = document.getElementById('cs-pay-summary');
+        if (summary) {
+          summary.textContent = method === 'Crypto' ? `Crypto (${state.cryptoAsset})` : method;
+        }
+      }
+
+      function setCryptoAsset(coin) {
+        state.cryptoAsset = coin;
+        document.querySelectorAll('.crypto-asset-btn').forEach((btn) => {
+          const active = btn.dataset.cryptoCoin === coin;
+          btn.className = `crypto-asset-btn py-2 px-3 text-xs font-semibold border rounded-md transition-colors cursor-pointer ${
+            active
+              ? 'bg-[#0F172A] text-white border-[#0F172A]'
+              : 'bg-white text-slate-700 border-slate-300 hover:border-[#0F172A]'
+          }`;
+        });
+        syncSettlementInstructionsUI();
+        if (state.paymentMethod === 'Crypto') {
+          const summary = document.getElementById('cs-pay-summary');
+          if (summary) summary.textContent = `Crypto (${coin})`;
+        }
+      }
+
+      function syncSettlementInstructionsUI() {
+        const s = state.settings || SEED_SETTINGS;
+        const set = (id, val) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+        set('bank-info-name', s.bankName);
+        set('bank-info-account-name', s.bankAccountName);
+        set('bank-info-account-no', s.bankAccountNo);
+        set('bank-info-swift', s.bankSwift);
+        set('crypto-selected-label', state.cryptoAsset);
+        set('crypto-wallet-address', (s.wallets && s.wallets[state.cryptoAsset]) || SEED_SETTINGS.wallets['USDT TRC-20']);
+      }
+
+      function formatCardNumber(input) {
+        const digits = input.value.replace(/\D/g, '').slice(0, 16);
+        input.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+      }
+
+      function formatCardExpiry(input) {
+        const digits = input.value.replace(/\D/g, '').slice(0, 4);
+        input.value = digits.length >= 3 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+      }
+
+      async function handleCreateShipmentSubmit(e) {
+        e.preventDefault();
+        const errEl = document.getElementById('create-form-error');
+        errEl.classList.add('hidden');
+
+        const origin = document.getElementById('cs-origin').value.trim();
+        const destination = document.getElementById('cs-destination').value.trim();
+        const corridor = document.getElementById('cs-corridor').value;
+        const weightKg = parseFloat(document.getElementById('cs-weight').value);
+        const eta = document.getElementById('cs-eta').value;
+        const trackingSection = document.getElementById('cs-section').value;
+        const comment = document.getElementById('cs-comment').value.trim();
+
+        if (!weightKg || weightKg <= 0) {
+          errEl.textContent = 'Enter a valid package weight greater than 0 kg.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        // Validate required payment details
+        let paymentRecord = null;
+        const nowIso = new Date().toISOString();
+
+        if (state.paymentMethod === 'Card') {
+          const holder = document.getElementById('pay-card-holder').value.trim();
+          const digits = document.getElementById('pay-card-number').value.replace(/\D/g, '');
+          const expiry = document.getElementById('pay-card-expiry').value.trim();
+          const cvv = document.getElementById('pay-card-cvv').value.trim();
+          if (!holder || digits.length < 13 || !/^\d{2}\/\d{2}$/.test(expiry) || cvv.length < 3) {
+            errEl.textContent = 'Complete valid cardholder name, card number, expiry (MM/YY), and CVV.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const last4 = digits.slice(-4);
+          paymentRecord = {
+            method: 'Card',
+            subMethod: `Card •••• ${last4}`,
+            reference: `AUTH-${Math.floor(100000 + Math.random() * 900000)}`,
+            status: 'Paid',
+            paidAt: nowIso
+          };
+        } else if (state.paymentMethod === 'Bank Deposit') {
+          const ref = document.getElementById('pay-bank-ref').value.trim();
+          if (!ref) {
+            errEl.textContent = 'Enter the bank transfer or deposit reference number.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          paymentRecord = {
+            method: 'Bank Deposit',
+            subMethod: state.settings.bankName,
+            reference: ref,
+            status: 'Paid',
+            paidAt: nowIso
+          };
+        } else {
+          const tx = document.getElementById('pay-crypto-tx').value.trim();
+          if (tx.length < 8) {
+            errEl.textContent = 'Enter a valid blockchain transaction hash (TXID).';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          paymentRecord = {
+            method: 'Crypto',
+            subMethod: state.cryptoAsset,
+            reference: tx,
+            status: 'Paid',
+            paidAt: nowIso
+          };
+        }
+
+        const quote = calculateFreightQuote(state.rates, state.createMode, corridor, weightKg);
+        const trackingId = generateTrackingId(destination);
+        const invoiceNumber = `INV-${new Date().getFullYear()}-${trackingId.split('-')[1]}`;
+
+        const newShipment = {
+          trackingId,
+          invoiceNumber,
+          mode: state.createMode,
+          corridor,
+          origin,
+          destination,
+          weightKg: Number(weightKg.toFixed(1)),
+          statusStage: 0,
+          statusLabel: 'Booked — Manifest Created',
+          trackingSection,
+          eta,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          sender: {
+            name: document.getElementById('cs-sender-name').value.trim(),
+            phone: document.getElementById('cs-sender-phone').value.trim(),
+            email: document.getElementById('cs-sender-email').value.trim(),
+            address: document.getElementById('cs-sender-address').value.trim()
+          },
+          receiver: {
+            name: document.getElementById('cs-receiver-name').value.trim(),
+            phone: document.getElementById('cs-receiver-phone').value.trim(),
+            email: document.getElementById('cs-receiver-email').value.trim(),
+            address: document.getElementById('cs-receiver-address').value.trim()
+          },
+          pricing: {
+            baseFare: quote.baseFare,
+            weightCharge: quote.weightCharge,
+            corridorMultiplier: quote.corridorMultiplier,
+            corridorAdjustment: quote.corridorAdjustment,
+            surcharge: quote.surcharge,
+            tax: quote.tax,
+            total: quote.total
+          },
+          payment: paymentRecord,
+          events: [
+            {
+              timestamp: nowIso,
+              stageIdx: 0,
+              stageLabel: 'Booked',
+              location: origin,
+              trackingSection,
+              comment,
+              author: state.currentUser ? state.currentUser.fullName : 'Dispatch Officer'
+            }
+          ]
+        };
+
+        await CourierStore.saveShipment(newShipment);
+        await reloadData();
+
+        // Reset form and show immediate confirmation bar
+        document.getElementById('create-shipment-form').reset();
+        document.getElementById('cs-weight').value = '18.0';
+        document.getElementById('cs-eta').value = defaultEtaForMode(state.createMode, 'international');
+        updateCreateQuote();
+
+        const panel = document.getElementById('create-success-panel');
+        panel.classList.remove('hidden');
+        document.getElementById('created-tracking-heading').textContent = trackingId;
+        document.getElementById('created-tracking-meta').textContent =
+          `${newShipment.mode} Freight · ${newShipment.origin} → ${newShipment.destination} · ${fmtCurrency(newShipment.pricing.total)} (${newShipment.payment.method})`;
+
+        document.getElementById('created-btn-codes').onclick = () => openCodesModal(trackingId);
+        document.getElementById('created-btn-waybill').onclick = () => openDocumentModal(trackingId, 'waybill');
+        document.getElementById('created-btn-invoice').onclick = () => openDocumentModal(trackingId, 'invoice');
+        document.getElementById('created-btn-public').onclick = () => {
+          state.activePublicTrackingId = trackingId;
+          showPublicPortal();
+        };
+
+        panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        toast(`Consignment ${trackingId} created and live on public tracker.`);
+      }
+
+      /* -------------------- Section 3: Shipment Update Form -------------------- */
+      function jumpToUpdate(trackingId) {
+        state.activeUpdateId = trackingId;
+        switchSection('update');
+      }
+
+      function populateUpdateDropdown() {
+        const select = document.getElementById('upd-shipment-select');
+        if (!select) return;
+        select.innerHTML = state.shipments.map((s) => `
+          <option value="${esc(s.trackingId)}">${esc(s.trackingId)} — ${esc(s.mode)} (${esc(s.origin)} → ${esc(s.destination)})</option>
+        `).join('');
+
+        const targetId = state.activeUpdateId && state.shipments.some((s) => s.trackingId === state.activeUpdateId)
+          ? state.activeUpdateId
+          : (state.shipments[0]?.trackingId || '');
+
+        if (targetId) {
+          select.value = targetId;
+          loadShipmentIntoUpdateForm(targetId);
+        }
+      }
+
+      function loadShipmentIntoUpdateForm(trackingId) {
+        state.activeUpdateId = trackingId;
+        const s = state.shipments.find((item) => item.trackingId === trackingId);
+        if (!s) return;
+
+        document.getElementById('upd-stage').value = String(s.statusStage);
+        document.getElementById('upd-status-label').value = s.statusLabel;
+        document.getElementById('upd-eta').value = s.eta || '';
+        document.getElementById('upd-author').value = state.currentUser ? state.currentUser.fullName : 'Dispatch Officer';
+
+        const lastEvent = (s.events && s.events.length)
+          ? s.events[s.events.length - 1]
+          : null;
+        document.getElementById('upd-location').value = lastEvent ? lastEvent.location : s.origin;
+
+        const preset = document.getElementById('upd-section-preset');
+        const customInput = document.getElementById('upd-section-custom');
+        const matchingOption = Array.from(preset.options).some((o) => o.value === s.trackingSection);
+        if (matchingOption) {
+          preset.value = s.trackingSection;
+          customInput.classList.add('hidden');
+          customInput.value = '';
+        } else {
+          preset.value = '__custom__';
+          customInput.classList.remove('hidden');
+          customInput.value = s.trackingSection;
+        }
+
+        document.getElementById('upd-comment').value = '';
+        renderUpdateHistory(s);
+      }
+
+      function syncUpdateStatusLabel() {
+        const stageIdx = Number(document.getElementById('upd-stage').value);
+        const stage = STAGES.find((st) => st.idx === stageIdx);
+        if (stage) {
+          document.getElementById('upd-status-label').value = stage.defaultTitle;
+        }
+      }
+
+      function handleSectionPresetChange() {
+        const preset = document.getElementById('upd-section-preset').value;
+        const customInput = document.getElementById('upd-section-custom');
+        if (preset === '__custom__') {
+          customInput.classList.remove('hidden');
+          customInput.focus();
+        } else {
+          customInput.classList.add('hidden');
+        }
+      }
+
+      function renderUpdateHistory(s) {
+        document.getElementById('upd-history-id').textContent = s.trackingId;
+        document.getElementById('upd-history-mode').textContent = `${s.mode} Freight · ${Number(s.weightKg).toFixed(1)} kg`;
+        document.getElementById('upd-history-meta').textContent =
+          `${s.origin} → ${s.destination} · Active Section: ${s.trackingSection}`;
+
+        const list = document.getElementById('upd-history-list');
+        const sorted = [...(s.events || [])].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        list.innerHTML = sorted.map((ev, idx) => `
+          <div class="pb-3.5 ${idx < sorted.length - 1 ? 'border-b border-slate-100' : ''}">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-xs font-bold text-[#0F172A]">${esc(ev.stageLabel)}</span>
+              <span class="font-mono tabular-nums text-[11px] text-slate-400">${fmtDateTime(ev.timestamp)}</span>
+            </div>
+            <p class="text-xs font-medium text-[#B45309] mt-0.5">${esc(ev.trackingSection)} · <span class="text-slate-500 font-normal">${esc(ev.location)}</span></p>
+            <p class="text-xs text-slate-700 mt-1.5 leading-relaxed">${esc(ev.comment)}</p>
+            <p class="text-[11px] text-slate-400 mt-1">By ${esc(ev.author || 'Operations')}</p>
+          </div>
+        `).join('');
+      }
+
+      async function handleUpdateShipmentSubmit(e) {
+        e.preventDefault();
+        const trackingId = document.getElementById('upd-shipment-select').value;
+        const shipment = await CourierStore.getShipment(trackingId);
+        if (!shipment) return;
+
+        const stageIdx = Number(document.getElementById('upd-stage').value);
+        const statusLabel = document.getElementById('upd-status-label').value.trim();
+        const presetVal = document.getElementById('upd-section-preset').value;
+        const customVal = document.getElementById('upd-section-custom').value.trim();
+        const trackingSection = presetVal === '__custom__' ? (customVal || 'Operations Facility') : presetVal;
+        const location = document.getElementById('upd-location').value.trim();
+        const eta = document.getElementById('upd-eta').value;
+        const author = document.getElementById('upd-author').value.trim() || 'Operations Desk';
+        const comment = document.getElementById('upd-comment').value.trim();
+
+        const nowIso = new Date().toISOString();
+        const stageObj = STAGES.find((st) => st.idx === stageIdx) || STAGES[0];
+
+        shipment.statusStage = stageIdx;
+        shipment.statusLabel = statusLabel || stageObj.defaultTitle;
+        shipment.trackingSection = trackingSection;
+        shipment.eta = eta;
+        shipment.updatedAt = nowIso;
+        shipment.events = shipment.events || [];
+        shipment.events.push({
+          timestamp: nowIso,
+          stageIdx,
+          stageLabel: stageObj.label,
+          location,
+          trackingSection,
+          comment,
+          author
+        });
+
+        await CourierStore.saveShipment(shipment);
+        await reloadData();
+        renderUpdateHistory(shipment);
+        document.getElementById('upd-comment').value = '';
+        toast(`Updated ${trackingId} — ${trackingSection}`);
+      }
+
+      function openSelectedUpdateInPublic() {
+        const trackingId = document.getElementById('upd-shipment-select').value;
+        if (trackingId) {
+          state.activePublicTrackingId = trackingId;
+          showPublicPortal();
+        }
+      }
+
+      /* -------------------- Section 4: Rate Matrix Manager -------------------- */
+      function renderRatesManager() {
+        const grid = document.getElementById('rates-editor-grid');
+        if (!grid) return;
+
+        grid.innerHTML = state.rates.map((r) => `
+          <div class="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 class="font-display font-bold text-base text-[#0F172A]">${esc(r.mode)} Freight</h3>
+              <span class="font-mono text-xs text-slate-500">USD Rules</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Base Rate ($)</label>
+                <input type="number" step="0.5" min="0" data-rate-mode="${esc(r.mode)}" data-rate-field="baseRate" value="${r.baseRate}" class="rate-input w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Per-kg Rate ($)</label>
+                <input type="number" step="0.1" min="0" data-rate-mode="${esc(r.mode)}" data-rate-field="perKgRate" value="${r.perKgRate}" class="rate-input w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Fuel Surcharge (%)</label>
+                <input type="number" step="0.5" min="0" data-rate-mode="${esc(r.mode)}" data-rate-field="fuelSurchargePct" value="${r.fuelSurchargePct}" class="rate-input w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-md" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tax Rate (%)</label>
+                <input type="number" step="0.5" min="0" data-rate-mode="${esc(r.mode)}" data-rate-field="taxPct" value="${r.taxPct}" class="rate-input w-full px-3 py-2 text-sm font-mono tabular-nums border border-slate-300 rounded-md" />
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 space-y-2.5">
+              <p class="text-xs font-semibold text-slate-500">Corridor Multipliers</p>
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-1">Domestic</label>
+                  <input type="number" step="0.05" min="0.5" data-rate-mode="${esc(r.mode)}" data-rate-mult="domestic" value="${r.corridorMultipliers.domestic}" class="rate-input w-full px-2.5 py-1.5 text-xs font-mono tabular-nums border border-slate-300 rounded-md" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-1">Continental</label>
+                  <input type="number" step="0.05" min="0.5" data-rate-mode="${esc(r.mode)}" data-rate-mult="continental" value="${r.corridorMultipliers.continental}" class="rate-input w-full px-2.5 py-1.5 text-xs font-mono tabular-nums border border-slate-300 rounded-md" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-1">Overseas</label>
+                  <input type="number" step="0.05" min="0.5" data-rate-mode="${esc(r.mode)}" data-rate-mult="international" value="${r.corridorMultipliers.international}" class="rate-input w-full px-2.5 py-1.5 text-xs font-mono tabular-nums border border-slate-300 rounded-md" />
+                </div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        renderRatesReferenceTable();
+      }
+
+      function renderRatesReferenceTable() {
+        const tbody = document.getElementById('rates-reference-body');
+        if (!tbody) return;
+        tbody.innerHTML = state.rates.map((r) => {
+          const q10 = calculateFreightQuote(state.rates, r.mode, 'international', 10);
+          const q50 = calculateFreightQuote(state.rates, r.mode, 'international', 50);
+          const q250 = calculateFreightQuote(state.rates, r.mode, 'international', 250);
+          return `
+            <tr>
+              <td class="py-3 px-5 font-sans font-semibold text-[#0F172A]">${esc(r.mode)} Freight</td>
+              <td class="py-3 px-5 text-right text-slate-700">${fmtCurrency(q10.total)}</td>
+              <td class="py-3 px-5 text-right text-slate-700">${fmtCurrency(q50.total)}</td>
+              <td class="py-3 px-5 text-right font-semibold text-[#0F172A]">${fmtCurrency(q250.total)}</td>
+              <td class="py-3 px-5 text-right text-xs text-slate-500">${esc(q10.transit)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function saveRatesMatrix() {
+        const updated = JSON.parse(JSON.stringify(state.rates));
+        document.querySelectorAll('.rate-input').forEach((input) => {
+          const mode = input.dataset.rateMode;
+          const rule = updated.find((r) => r.mode === mode);
+          if (!rule) return;
+          const val = parseFloat(input.value);
+          if (isNaN(val) || val < 0) return;
+          if (input.dataset.rateField) {
+            rule[input.dataset.rateField] = val;
+          } else if (input.dataset.rateMult) {
+            rule.corridorMultipliers[input.dataset.rateMult] = val;
+          }
+        });
+
+        for (const r of updated) {
+          await CourierStore.saveRate(r);
+        }
+        await reloadData();
+        renderRatesReferenceTable();
+        updatePublicQuote();
+        updateCreateQuote();
+        toast('Rate matrix saved and synced across calculators.');
+      }
+
+      async function resetDefaultRates() {
+        for (const r of DEFAULT_RATES) {
+          await CourierStore.saveRate(JSON.parse(JSON.stringify(r)));
+        }
+        await reloadData();
+        renderRatesManager();
+        updatePublicQuote();
+        updateCreateQuote();
+        toast('Standard rate schedule restored.');
+      }
+
+      /* -------------------- Section 5: Payments & Invoices -------------------- */
+      function setPaymentLedgerFilter(method) {
+        state.payLedgerFilter = method;
+        document.querySelectorAll('.pay-filter-btn').forEach((btn) => {
+          const active = btn.dataset.payFilter === method;
+          btn.className = `pay-filter-btn px-3 py-1 text-xs font-semibold rounded cursor-pointer whitespace-nowrap ${
+            active ? 'bg-white text-[#0F172A] shadow-sm' : 'text-slate-600 hover:text-[#0F172A]'
+          }`;
+        });
+        renderPaymentsLedger();
+      }
+
+      function renderPaymentsLedger() {
+        const settled = state.shipments
+          .filter((s) => s.payment.status === 'Paid')
+          .reduce((sum, s) => sum + (Number(s.pricing.total) || 0), 0);
+        const pending = state.shipments
+          .filter((s) => s.payment.status !== 'Paid')
+          .reduce((sum, s) => sum + (Number(s.pricing.total) || 0), 0);
+
+        document.getElementById('pay-kpi-settled').textContent = fmtCurrency(settled);
+        document.getElementById('pay-kpi-pending').textContent = fmtCurrency(pending);
+        document.getElementById('pay-kpi-count').textContent = String(state.shipments.length);
+
+        const q = (document.getElementById('pay-search-input')?.value || '').trim().toLowerCase();
+        const filtered = state.shipments.filter((s) => {
+          if (state.payLedgerFilter !== 'All' && s.payment.method !== state.payLedgerFilter) return false;
+          if (q) {
+            const hay = `${s.invoiceNumber} ${s.trackingId} ${s.sender.name} ${s.receiver.name} ${s.payment.reference} ${s.payment.method}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const tbody = document.getElementById('payments-table-body');
+        if (!filtered.length) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-10 px-4 text-center text-sm text-slate-500">No invoices match the current filter.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map((s) => {
+          const isPaid = s.payment.status === 'Paid';
+          return `
+            <tr class="hover:bg-[#F8FAFC] transition-colors">
+              <td class="py-3.5 px-4 align-top">
+                <div class="font-mono tabular-nums font-bold text-[#0F172A]">${esc(s.invoiceNumber)}</div>
+                <div class="font-mono tabular-nums text-xs text-slate-500 mt-0.5">${esc(s.trackingId)}</div>
+              </td>
+              <td class="py-3.5 px-4 align-top">
+                <div class="text-xs font-semibold text-[#0F172A]">${esc(s.sender.name)}</div>
+                <div class="text-xs text-slate-500 mt-0.5">To: ${esc(s.receiver.name)}</div>
+              </td>
+              <td class="py-3.5 px-4 align-top">
+                <div class="text-xs font-semibold text-[#0F172A]">${esc(s.payment.method)} <span class="font-normal text-slate-500">· ${esc(s.payment.subMethod || '')}</span></div>
+                <div class="font-mono text-[11px] text-slate-500 mt-0.5 break-all max-w-[220px]">${esc(s.payment.reference)}</div>
+              </td>
+              <td class="py-3.5 px-4 align-top whitespace-nowrap">
+                <span class="text-xs font-semibold ${isPaid ? 'text-emerald-700' : 'text-[#B45309]'}">${esc(s.payment.status)}</span>
+                <div class="font-mono tabular-nums text-[11px] text-slate-400 mt-0.5">${fmtDateShort(s.payment.paidAt)}</div>
+              </td>
+              <td class="py-3.5 px-4 align-top text-right font-mono tabular-nums font-bold text-[#0F172A] whitespace-nowrap">
+                ${fmtCurrency(s.pricing.total)}
+              </td>
+              <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="App.togglePaymentStatus('${esc(s.trackingId)}')" class="px-2.5 py-1.5 text-xs font-medium border border-slate-300 rounded text-slate-700 hover:bg-slate-100 cursor-pointer">
+                    ${isPaid ? 'Flag Pending' : 'Mark Paid'}
+                  </button>
+                  <button type="button" onclick="App.openDocumentModal('${esc(s.trackingId)}', 'invoice')" class="px-2.5 py-1.5 text-xs font-semibold bg-[#0F172A] text-white rounded hover:bg-slate-800 cursor-pointer">
+                    Print Invoice
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function togglePaymentStatus(trackingId) {
+        const s = await CourierStore.getShipment(trackingId);
+        if (!s) return;
+        s.payment.status = s.payment.status === 'Paid' ? 'Pending Verification' : 'Paid';
+        await CourierStore.saveShipment(s);
+        await reloadData();
+        renderPaymentsLedger();
+        toast(`${s.invoiceNumber} status updated to ${s.payment.status}.`);
+      }
+
+      /* -------------------- Section 6: Profile & Settings -------------------- */
+      function populateProfileForms() {
+        if (state.currentUser) {
+          document.getElementById('prof-username').value = state.currentUser.username;
+          document.getElementById('prof-fullname').value = state.currentUser.fullName;
+          document.getElementById('prof-email').value = state.currentUser.email;
+          document.getElementById('prof-phone').value = state.currentUser.phone;
+          document.getElementById('prof-address').value = state.currentUser.address;
+        }
+        const st = state.settings || SEED_SETTINGS;
+        document.getElementById('set-bank-name').value = st.bankName;
+        document.getElementById('set-bank-acc').value = st.bankAccountNo;
+        document.getElementById('set-bank-swift').value = st.bankSwift;
+        document.getElementById('set-usdt').value = st.wallets['USDT TRC-20'] || '';
+        document.getElementById('set-btc').value = st.wallets['BTC'] || '';
+        document.getElementById('set-eth').value = st.wallets['ETH'] || '';
+      }
+
+      async function handleSaveProfile(e) {
+        e.preventDefault();
+        if (!state.currentUser) return;
+        state.currentUser.fullName = document.getElementById('prof-fullname').value.trim();
+        state.currentUser.email = document.getElementById('prof-email').value.trim();
+        state.currentUser.phone = document.getElementById('prof-phone').value.trim();
+        state.currentUser.address = document.getElementById('prof-address').value.trim();
+
+        await CourierStore.saveUser(state.currentUser);
+        const opNameEl = document.getElementById('dash-operator-name');
+        if (opNameEl) opNameEl.textContent = state.currentUser.fullName;
+        toast('Operator profile saved.');
+      }
+
+      async function handleChangePassword(e) {
+        e.preventDefault();
+        if (!state.currentUser) return;
+        const curr = document.getElementById('pwd-current').value;
+        const next = document.getElementById('pwd-new').value;
+        if (curr !== state.currentUser.password) {
+          toast('Current password does not match.', 'error');
+          return;
+        }
+        state.currentUser.password = next;
+        await CourierStore.saveUser(state.currentUser);
+        document.getElementById('password-form').reset();
+        toast('Operator password updated.');
+      }
+
+      async function handleSaveSettings(e) {
+        e.preventDefault();
+        const updated = {
+          ...state.settings,
+          key: 'company',
+          bankName: document.getElementById('set-bank-name').value.trim(),
+          bankAccountNo: document.getElementById('set-bank-acc').value.trim(),
+          bankSwift: document.getElementById('set-bank-swift').value.trim(),
+          wallets: {
+            'USDT TRC-20': document.getElementById('set-usdt').value.trim(),
+            'BTC': document.getElementById('set-btc').value.trim(),
+            'ETH': document.getElementById('set-eth').value.trim()
+          }
+        };
+        await CourierStore.saveSettings(updated);
+        state.settings = updated;
+        syncSettlementInstructionsUI();
+        toast('Settlement accounts and billing details saved.');
+      }
+
+      /* -------------------- Modals, Barcode/QR & Print Engine -------------------- */
+      function openModal(id) {
+        document.getElementById(id)?.classList.remove('hidden');
+        safeIcons();
+      }
+
+      function closeModal(id) {
+        document.getElementById(id)?.classList.add('hidden');
+      }
+
+      function openCodesModal(trackingId) {
+        const s = state.shipments.find((item) => item.trackingId === trackingId);
+        if (!s) return;
+        document.getElementById('codes-modal-title').textContent = s.trackingId;
+        const payload = qrPayloadForShipment(s);
+        document.getElementById('modal-qr-meta').textContent = payload;
+        document.getElementById('codes-modal-waybill-btn').onclick = () => {
+          closeModal('codes-modal');
+          openDocumentModal(trackingId, 'waybill');
+        };
+        openModal('codes-modal');
+        renderBarcodeInto(document.getElementById('modal-barcode-svg'), s.trackingId, 54);
+        renderQRInto(document.getElementById('modal-qr-box'), payload, 112);
+      }
+
+      function buildWaybillHTML(s, idSuffix) {
+        const st = state.settings || SEED_SETTINGS;
+        return `
+          <div class="bg-white border-2 border-[#0F172A] p-6 text-[#0F172A] max-w-[760px] mx-auto">
+            <!-- Waybill Header -->
+            <div class="flex items-start justify-between gap-4 pb-4 border-b-2 border-[#0F172A]">
+              <div>
+                <p class="font-display text-xl font-extrabold tracking-tight text-[#0F172A]">${esc(st.companyName)}</p>
+                <p class="text-xs text-slate-600 mt-0.5">${esc(st.hqAddress)} · ${esc(st.supportEmail)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs font-bold tracking-wider text-[#C8102E]">SHIPPING SLIP / WAYBILL</p>
+                <p class="font-mono tabular-nums text-lg font-bold text-[#0F172A] mt-0.5">${esc(s.trackingId)}</p>
+              </div>
+            </div>
+
+            <!-- Service Mode & Key Routing Strip -->
+            <div class="grid grid-cols-4 border-b border-slate-300 text-xs">
+              <div class="p-3 border-r border-slate-300">
+                <p class="text-slate-500">Transport Mode</p>
+                <p class="font-bold text-sm mt-0.5">${esc(s.mode)} Freight</p>
+              </div>
+              <div class="p-3 border-r border-slate-300">
+                <p class="text-slate-500">Chargeable Weight</p>
+                <p class="font-mono tabular-nums font-bold text-sm mt-0.5">${Number(s.weightKg).toFixed(1)} kg</p>
+              </div>
+              <div class="p-3 border-r border-slate-300">
+                <p class="text-slate-500">Corridor Zone</p>
+                <p class="font-semibold mt-0.5">${esc(CORRIDOR_LABELS[s.corridor] || s.corridor)}</p>
+              </div>
+              <div class="p-3">
+                <p class="text-slate-500">Est. Delivery</p>
+                <p class="font-mono tabular-nums font-bold mt-0.5">${fmtDateShort(s.eta)}</p>
+              </div>
+            </div>
+
+            <!-- Origin / Destination Banner -->
+            <div class="grid grid-cols-2 border-b border-slate-300 bg-[#F8FAFC] text-xs">
+              <div class="p-3.5 border-r border-slate-300">
+                <p class="text-slate-500">Origin Port / City</p>
+                <p class="font-bold text-sm text-[#0F172A] mt-0.5">${esc(s.origin)}</p>
+              </div>
+              <div class="p-3.5">
+                <p class="text-slate-500">Destination Port / City</p>
+                <p class="font-bold text-sm text-[#0F172A] mt-0.5">${esc(s.destination)}</p>
+              </div>
+            </div>
+
+            <!-- Shipper & Consignee Boxes -->
+            <div class="grid grid-cols-2 border-b border-slate-300 text-xs">
+              <div class="p-4 border-r border-slate-300 space-y-1">
+                <p class="font-bold text-slate-500">FROM (SHIPPER)</p>
+                <p class="font-bold text-sm text-[#0F172A]">${esc(s.sender.name)}</p>
+                <p class="text-slate-700">${esc(s.sender.address)}</p>
+                <p class="font-mono text-slate-600">${esc(s.sender.phone)}</p>
+                <p class="text-slate-600">${esc(s.sender.email)}</p>
+              </div>
+              <div class="p-4 space-y-1">
+                <p class="font-bold text-slate-500">TO (CONSIGNEE)</p>
+                <p class="font-bold text-sm text-[#0F172A]">${esc(s.receiver.name)}</p>
+                <p class="text-slate-700">${esc(s.receiver.address)}</p>
+                <p class="font-mono text-slate-600">${esc(s.receiver.phone)}</p>
+                <p class="text-slate-600">${esc(s.receiver.email)}</p>
+              </div>
+            </div>
+
+            <!-- Active Section & Handling Status -->
+            <div class="p-3.5 border-b border-slate-300 flex items-center justify-between text-xs">
+              <span><strong>Active Tracking Section:</strong> ${esc(s.trackingSection)}</span>
+              <span><strong>Status:</strong> ${esc(s.statusLabel)}</span>
+            </div>
+
+            <!-- Scannable Barcode & QR Verification Strip -->
+            <div class="p-5 flex items-center justify-between gap-6">
+              <div class="flex-1 flex flex-col items-center border border-slate-200 p-3 rounded">
+                <svg id="waybill-barcode-${idSuffix}" class="max-w-full"></svg>
+              </div>
+              <div class="flex flex-col items-center shrink-0">
+                <div id="waybill-qr-${idSuffix}" class="p-1.5 border border-slate-200 bg-white"></div>
+                <span class="font-mono text-[10px] text-slate-500 mt-1">VERIFY WAYBILL</span>
+              </div>
+            </div>
+
+            <!-- Signature Footer -->
+            <div class="pt-3 border-t border-slate-300 grid grid-cols-3 gap-4 text-[11px] text-slate-500">
+              <div>Issued: <span class="font-mono text-[#0F172A]">${fmtDateShort(s.createdAt)}</span></div>
+              <div>Invoice Ref: <span class="font-mono text-[#0F172A]">${esc(s.invoiceNumber)}</span></div>
+              <div class="text-right">Recipient Sign: ____________________</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function buildInvoiceHTML(s) {
+        const st = state.settings || SEED_SETTINGS;
+        return `
+          <div class="bg-white border border-slate-300 p-7 text-[#0F172A] max-w-[760px] mx-auto">
+            <!-- Invoice Header -->
+            <div class="flex items-start justify-between gap-4 pb-5 border-b-2 border-[#0F172A]">
+              <div>
+                <p class="font-display text-2xl font-extrabold tracking-tight text-[#0F172A]">${esc(st.companyName)}</p>
+                <p class="text-xs text-slate-600 mt-1">${esc(st.hqAddress)}</p>
+                <p class="text-xs text-slate-600">${esc(st.supportEmail)}</p>
+              </div>
+              <div class="text-right">
+                <p class="font-display text-lg font-bold text-[#C8102E]">COMMERCIAL FREIGHT INVOICE</p>
+                <p class="font-mono tabular-nums text-sm font-bold mt-1">${esc(s.invoiceNumber)}</p>
+                <p class="font-mono tabular-nums text-xs text-slate-500 mt-0.5">Issue Date: ${fmtDateShort(s.createdAt)}</p>
+              </div>
+            </div>
+
+            <!-- Billing Parties -->
+            <div class="grid grid-cols-2 gap-6 py-5 border-b border-slate-200 text-xs">
+              <div class="space-y-1">
+                <p class="font-bold text-slate-500">BILLED TO (SHIPPER)</p>
+                <p class="font-bold text-sm text-[#0F172A]">${esc(s.sender.name)}</p>
+                <p class="text-slate-700">${esc(s.sender.address)}</p>
+                <p class="font-mono text-slate-600">${esc(s.sender.phone)} · ${esc(s.sender.email)}</p>
+              </div>
+              <div class="space-y-1">
+                <p class="font-bold text-slate-500">CONSIGNEE / DESTINATION</p>
+                <p class="font-bold text-sm text-[#0F172A]">${esc(s.receiver.name)}</p>
+                <p class="text-slate-700">${esc(s.receiver.address)}</p>
+                <p class="font-mono text-slate-600">${esc(s.receiver.phone)} · ${esc(s.receiver.email)}</p>
+              </div>
+            </div>
+
+            <!-- Consignment Metadata -->
+            <div class="grid grid-cols-4 gap-3 py-4 border-b border-slate-200 text-xs">
+              <div>
+                <p class="text-slate-500">Tracking Number</p>
+                <p class="font-mono tabular-nums font-bold mt-0.5">${esc(s.trackingId)}</p>
+              </div>
+              <div>
+                <p class="text-slate-500">Freight Mode</p>
+                <p class="font-semibold mt-0.5">${esc(s.mode)} Freight</p>
+              </div>
+              <div>
+                <p class="text-slate-500">Corridor</p>
+                <p class="font-semibold mt-0.5">${esc(s.origin)} → ${esc(s.destination)}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-slate-500">Chargeable Weight</p>
+                <p class="font-mono tabular-nums font-bold mt-0.5">${Number(s.weightKg).toFixed(1)} kg</p>
+              </div>
+            </div>
+
+            <!-- Itemized Rate Breakdown Table -->
+            <table class="w-full text-left border-collapse my-5 text-xs">
+              <thead>
+                <tr class="border-b-2 border-[#0F172A] text-slate-600">
+                  <th class="py-2.5 font-semibold">Freight Charge Description</th>
+                  <th class="py-2.5 font-semibold text-right">Basis</th>
+                  <th class="py-2.5 font-semibold text-right">Amount (USD)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200">
+                <tr>
+                  <td class="py-3 font-medium text-[#0F172A]">${esc(s.mode)} Freight Base Corridor Fare</td>
+                  <td class="py-3 text-right font-mono tabular-nums text-slate-600">1 Consignment</td>
+                  <td class="py-3 text-right font-mono tabular-nums">${fmtCurrency(s.pricing.baseFare)}</td>
+                </tr>
+                <tr>
+                  <td class="py-3 font-medium text-[#0F172A]">Chargeable Weight Tariff</td>
+                  <td class="py-3 text-right font-mono tabular-nums text-slate-600">${Number(s.weightKg).toFixed(1)} kg</td>
+                  <td class="py-3 text-right font-mono tabular-nums">${fmtCurrency(s.pricing.weightCharge)}</td>
+                </tr>
+                <tr>
+                  <td class="py-3 font-medium text-[#0F172A]">Location Zone / Corridor Multiplier (${esc(CORRIDOR_LABELS[s.corridor] || s.corridor)})</td>
+                  <td class="py-3 text-right font-mono tabular-nums text-slate-600">${Number(s.pricing.corridorMultiplier).toFixed(2)}×</td>
+                  <td class="py-3 text-right font-mono tabular-nums">${fmtCurrency(s.pricing.corridorAdjustment)}</td>
+                </tr>
+                <tr>
+                  <td class="py-3 font-medium text-[#0F172A]">Fuel &amp; Terminal Handling Surcharge</td>
+                  <td class="py-3 text-right font-mono tabular-nums text-slate-600">Corridor Tariff</td>
+                  <td class="py-3 text-right font-mono tabular-nums">${fmtCurrency(s.pricing.surcharge)}</td>
+                </tr>
+                <tr>
+                  <td class="py-3 font-medium text-[#0F172A]">Applicable Freight &amp; Customs Handling Tax</td>
+                  <td class="py-3 text-right font-mono tabular-nums text-slate-600">Itemized Tax</td>
+                  <td class="py-3 text-right font-mono tabular-nums">${fmtCurrency(s.pricing.tax)}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Totals & Payment Verification -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 border-t-2 border-[#0F172A] items-start">
+              <div class="text-xs space-y-1 bg-[#F8FAFC] p-4 border border-slate-200 rounded">
+                <p class="font-bold text-[#0F172A]">Payment Settlement Record</p>
+                <p class="text-slate-600">Method: <strong class="text-[#0F172A]">${esc(s.payment.method)}</strong> ${s.payment.subMethod ? `(${esc(s.payment.subMethod)})` : ''}</p>
+                <p class="text-slate-600">Reference / TXID: <span class="font-mono text-[#0F172A] break-all">${esc(s.payment.reference)}</span></p>
+                <p class="text-slate-600">Status: <strong class="${s.payment.status === 'Paid' ? 'text-emerald-700' : 'text-[#B45309]'}">${esc(s.payment.status)}</strong></p>
+                <p class="text-slate-500 font-mono text-[11px]">Settled: ${fmtDateTime(s.payment.paidAt)}</p>
+              </div>
+              <div class="text-right space-y-2 pt-1">
+                <div class="flex justify-between text-xs text-slate-600">
+                  <span>Currency</span>
+                  <span class="font-mono font-semibold text-[#0F172A]">USD</span>
+                </div>
+                <div class="flex justify-between items-baseline pt-2 border-t border-slate-200">
+                  <span class="text-sm font-bold text-[#0F172A]">TOTAL AMOUNT</span>
+                  <span class="font-mono tabular-nums text-2xl font-bold text-[#0F172A]">${fmtCurrency(s.pricing.total)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-200 text-[11px] text-slate-500 flex justify-between">
+              <span>Computer-generated commercial freight invoice · Valid without wet signature.</span>
+              <span class="font-mono">${esc(s.trackingId)}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function openDocumentModal(trackingId, docType) {
+        const s = state.shipments.find((item) => item.trackingId === trackingId);
+        if (!s) return;
+
+        const titleEl = document.getElementById('doc-modal-title');
+        const bodyEl = document.getElementById('doc-modal-body');
+        const printSheet = document.getElementById('print-sheet');
+
+        if (docType === 'waybill') {
+          titleEl.textContent = `Shipping Slip (Waybill) — ${s.trackingId}`;
+          bodyEl.innerHTML = buildWaybillHTML(s, 'modal');
+          printSheet.innerHTML = buildWaybillHTML(s, 'print');
+
+          openModal('doc-modal');
+          const payload = qrPayloadForShipment(s);
+          renderBarcodeInto(document.getElementById('waybill-barcode-modal'), s.trackingId, 52);
+          renderQRInto(document.getElementById('waybill-qr-modal'), payload, 96);
+
+          // Also render fresh vector barcode & QR into isolated print sheet
+          renderBarcodeInto(document.getElementById('waybill-barcode-print'), s.trackingId, 52);
+          renderQRInto(document.getElementById('waybill-qr-print'), payload, 96);
+        } else {
+          titleEl.textContent = `Commercial Freight Invoice — ${s.invoiceNumber}`;
+          const invoiceHtml = buildInvoiceHTML(s);
+          bodyEl.innerHTML = invoiceHtml;
+          printSheet.innerHTML = invoiceHtml;
+          openModal('doc-modal');
+        }
+      }
+
+      function triggerPrintDocument() {
+        // Ensure QR canvases in #print-sheet convert cleanly to crisp images before print
+        const qrPrintBox = document.getElementById('waybill-qr-print');
+        if (qrPrintBox) {
+          const canvas = qrPrintBox.querySelector('canvas');
+          if (canvas) {
+            try {
+              const dataUrl = canvas.toDataURL('image/png');
+              qrPrintBox.innerHTML = `<img src="${dataUrl}" alt="Verification QR" width="96" height="96" style="display:block;" />`;
+            } catch (_) {}
+          }
+        }
+        window.print();
+      }
+
+      async function copyTextById(elementId, successMessage) {
+        const el = document.getElementById(elementId);
+        if (!el) return;
+        const text = el.textContent.trim();
+        try {
+          await navigator.clipboard.writeText(text);
+          toast(successMessage || 'Copied to clipboard.');
+        } catch (_) {
+          // Fallback selection copy
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          temp.remove();
+          toast(successMessage || 'Copied to clipboard.');
+        }
+      }
+
+      return {
+        init,
+        scrollToPublicSection,
+        openAuthOrDashboard,
+        fillOperatorCredentials,
+        handleSignIn,
+        signOut,
+        showPublicPortal,
+        showDashboard,
+        toggleMobileSidebar,
+        switchSection,
+        handlePublicTrackSubmit,
+        trackById,
+        setPublicCalcMode,
+        updatePublicQuote,
+        proceedToBookFromPublicQuote,
+        setDirectoryModeFilter,
+        renderDirectoryTable,
+        setCreateMode,
+        updateCreateQuote,
+        setPaymentMethod,
+        setCryptoAsset,
+        formatCardNumber,
+        formatCardExpiry,
+        handleCreateShipmentSubmit,
+        jumpToUpdate,
+        loadShipmentIntoUpdateForm,
+        syncUpdateStatusLabel,
+        handleSectionPresetChange,
+        handleUpdateShipmentSubmit,
+        openSelectedUpdateInPublic,
+        saveRatesMatrix,
+        resetDefaultRates,
+        setPaymentLedgerFilter,
+        renderPaymentsLedger,
+        togglePaymentStatus,
+        handleSaveProfile,
+        handleChangePassword,
+        handleSaveSettings,
+        openModal,
+        closeModal,
+        openCodesModal,
+        openDocumentModal,
+        triggerPrintDocument,
+        copyTextById
+      };
+    })();
+
+    // Close modals cleanly on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['auth-modal', 'codes-modal', 'doc-modal'].forEach((id) => App.closeModal(id));
+      }
+    });
+
+    // Boot application when DOM is ready
+    document.addEventListener('DOMContentLoaded', () => {
+      App.init();
+    });
+  </script>
+</body>
+</html>
