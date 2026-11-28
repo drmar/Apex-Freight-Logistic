@@ -114,6 +114,49 @@
       }
     }
 
+    /* Corridor input validation & floating error tooltips */
+    .corridor-field-wrap {
+      position: relative;
+    }
+
+    .corridor-input-invalid {
+      border-color: #C8102E !important;
+      background-color: #FFF5F6 !important;
+      box-shadow: 0 0 0 2px rgba(200, 16, 46, 0.14);
+    }
+
+    .corridor-error-tooltip {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 6px);
+      z-index: 40;
+      min-width: 190px;
+      max-width: 260px;
+      background-color: #0F172A;
+      color: #FFFFFF;
+      border: 1px solid #C8102E;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11px;
+      line-height: 1.35;
+      font-weight: 500;
+      box-shadow: 0 10px 20px -5px rgba(15, 23, 42, 0.35);
+      pointer-events: none;
+    }
+
+    .corridor-error-tooltip::before {
+      content: '';
+      position: absolute;
+      top: -5px;
+      left: 14px;
+      width: 8px;
+      height: 8px;
+      background-color: #0F172A;
+      border-left: 1px solid #C8102E;
+      border-top: 1px solid #C8102E;
+      transform: rotate(45deg);
+    }
+
     /* Print isolation: print ONLY the active Waybill or Invoice cleanly */
     #print-sheet {
       display: none;
@@ -201,7 +244,7 @@
           <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300" aria-label="Primary">
             <a href="#track-shipment" onclick="App.scrollToPublicSection('track-shipment'); return false;" class="hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F59E0B]">Track Shipment</a>
             <a href="#rate-calculator" onclick="App.scrollToPublicSection('rate-calculator'); return false;" class="hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F59E0B]">Rate Calculator</a>
-            <a href="#operations-portal" onclick="App.openAuthOrDashboard(); return false;" class="hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F59E0B]">Operations Portal</a>
+            <a href="#contact" onclick="App.openContactModal(); return false;" class="hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 border-b-2 border-transparent hover:border-[#F59E0B]">Contact</a>
           </nav>
 
           <!-- Zone 3: Single Primary Action -->
@@ -450,17 +493,31 @@
         </div>
       </section>
 
-      <!-- Quiet Footer -->
+      <!-- Quiet Footer with Regional Hubs -->
       <footer class="mt-auto bg-[#0F172A] text-slate-400 border-t border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
-          <div>
-            <p data-brand-name class="font-display text-sm font-semibold text-white">Apex Freight Logistics</p>
-            <p id="footer-brand-contact" class="mt-1">18 Adeola Odeku Street, Victoria Island, Lagos · dispatch@apexfreight.io</p>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 text-xs">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+            <div class="md:col-span-4 space-y-1.5">
+              <p data-brand-name class="font-display text-sm font-semibold text-white">Apex Freight Logistics</p>
+              <p id="footer-brand-contact" class="text-slate-400">dispatch@apexfreight.io · +234 809 555 0142</p>
+            </div>
+            <div class="md:col-span-4 space-y-1">
+              <p class="font-semibold text-white">North America Hub (California)</p>
+              <p id="footer-ca-hub" class="text-slate-400 leading-relaxed">1450 Harbor Gateway Blvd, Suite 400, Torrance, CA 90501, United States</p>
+            </div>
+            <div class="md:col-span-4 space-y-1">
+              <p class="font-semibold text-white">Middle East &amp; Global Hub (Dubai)</p>
+              <p id="footer-dubai-hub" class="text-slate-400 leading-relaxed">Plot 214-B, Al Quoz Industrial Area 3, Sheikh Zayed Road Corridor, Dubai, United Arab Emirates</p>
+            </div>
           </div>
-          <div class="flex items-center gap-6">
-            <a href="#track-shipment" onclick="App.scrollToPublicSection('track-shipment'); return false;" class="hover:text-white transition-colors">Track Consignment</a>
-            <a href="#rate-calculator" onclick="App.scrollToPublicSection('rate-calculator'); return false;" class="hover:text-white transition-colors">Rate Calculator</a>
-            <button type="button" onclick="App.openAuthOrDashboard()" class="hover:text-white transition-colors cursor-pointer">Operations Portal</button>
+          <div class="pt-5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-4">
+            <p class="text-slate-500">Global Air, Ocean &amp; Overland Freight Network</p>
+            <div class="flex flex-wrap items-center gap-6">
+              <a href="#track-shipment" onclick="App.scrollToPublicSection('track-shipment'); return false;" class="hover:text-white transition-colors whitespace-nowrap">Track Shipment</a>
+              <a href="#rate-calculator" onclick="App.scrollToPublicSection('rate-calculator'); return false;" class="hover:text-white transition-colors whitespace-nowrap">Rate Calculator</a>
+              <button type="button" onclick="App.openContactModal()" class="text-[#F59E0B] hover:text-white font-semibold transition-colors cursor-pointer whitespace-nowrap">Contact</button>
+              <button type="button" onclick="App.openAuthOrDashboard()" class="hover:text-white transition-colors cursor-pointer whitespace-nowrap">Sign In</button>
+            </div>
           </div>
         </div>
       </footer>
@@ -1699,7 +1756,7 @@
                     Restore Standard Schedule
                   </button>
                   <button type="button" onclick="App.saveAdminPricingMatrix()" class="px-4 py-2 text-xs font-semibold bg-[#C8102E] hover:bg-[#A50D25] text-white rounded-md cursor-pointer whitespace-nowrap">
-                    Save All Pricing Rules
+                    Save &amp; Apply Changes
                   </button>
                 </div>
               </div>
@@ -1709,43 +1766,52 @@
 
               <!-- Location & Corridor Zone Multipliers Manager -->
               <div class="bg-white border border-slate-200 rounded-lg p-6 space-y-5">
-                <div>
-                  <h3 class="font-display text-base font-bold text-[#0F172A]">Location &amp; Corridor Zone Multipliers</h3>
-                  <p class="text-xs text-slate-500 mt-0.5">Add, edit, or delete regional zones and custom city/country corridors.</p>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 class="font-display text-base font-bold text-[#0F172A]">Location &amp; Corridor Zone Multipliers</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Add, edit, or delete regional zones and custom city/country corridors synced with all booking forms and <code class="font-mono text-slate-700">courier_settings.rates_json</code>.</p>
+                  </div>
+                  <button type="button" onclick="App.saveAdminPricingMatrix()" class="px-4 py-2 text-xs font-semibold bg-[#0F172A] hover:bg-slate-800 text-white rounded-md cursor-pointer whitespace-nowrap self-start sm:self-auto">
+                    Save &amp; Apply Changes
+                  </button>
                 </div>
 
                 <!-- Add New Corridor Form -->
-                <form id="adm-add-corridor-form" onsubmit="App.handleAddCorridor(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-[#F8FAFC] border border-slate-200 rounded-md p-4 items-end">
-                  <div class="lg:col-span-2">
-                    <label for="adm-cor-name" class="block text-xs font-semibold text-slate-700 mb-1">Corridor / Zone Name *</label>
-                    <input id="adm-cor-name" type="text" required placeholder="e.g. Nigeria → United Kingdom (LOS → LHR)" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md" />
+                <form id="adm-add-corridor-form" novalidate onsubmit="App.handleAddCorridor(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-[#F8FAFC] border border-slate-200 rounded-md p-4 pb-6 items-end overflow-visible">
+                  <div class="lg:col-span-2 corridor-field-wrap">
+                    <label for="adm-cor-name" class="block text-xs font-semibold text-slate-700 mb-1">Zone / Corridor Name *</label>
+                    <input id="adm-cor-name" type="text" required data-cor-validate="name" oninput="App.validateCorridorInput(this)" onblur="App.validateCorridorInput(this)" placeholder="e.g. Nigeria → United Kingdom (LOS → LHR)" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md" />
+                    <div id="adm-cor-name-tooltip" role="tooltip" class="corridor-error-tooltip hidden"></div>
                   </div>
-                  <div>
+                  <div class="corridor-field-wrap">
                     <label for="adm-cor-mult" class="block text-xs font-semibold text-slate-700 mb-1">Multiplier (×) *</label>
-                    <input id="adm-cor-mult" type="number" step="0.05" min="0.5" required value="1.50" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-md" />
+                    <input id="adm-cor-mult" type="number" step="0.05" min="1.01" required value="1.50" data-cor-validate="multiplier" oninput="App.validateCorridorInput(this)" onblur="App.validateCorridorInput(this)" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-md" />
+                    <div id="adm-cor-mult-tooltip" role="tooltip" class="corridor-error-tooltip hidden"></div>
                   </div>
-                  <div>
+                  <div class="corridor-field-wrap">
                     <label for="adm-cor-surcharge" class="block text-xs font-semibold text-slate-700 mb-1">Surcharge ($)</label>
-                    <input id="adm-cor-surcharge" type="number" step="1" min="0" required value="25" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-md" />
+                    <input id="adm-cor-surcharge" type="number" step="1" min="0" required value="25" data-cor-validate="surcharge" oninput="App.validateCorridorInput(this)" onblur="App.validateCorridorInput(this)" class="w-full px-3 py-2 text-sm font-mono tabular-nums bg-white border border-slate-300 rounded-md" />
+                    <div id="adm-cor-surcharge-tooltip" role="tooltip" class="corridor-error-tooltip hidden"></div>
                   </div>
                   <div class="flex gap-2">
-                    <div class="flex-1">
-                      <label for="adm-cor-transit" class="block text-xs font-semibold text-slate-700 mb-1">Transit *</label>
-                      <input id="adm-cor-transit" type="text" required placeholder="3–5 Days" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-md" />
+                    <div class="flex-1 corridor-field-wrap">
+                      <label for="adm-cor-transit" class="block text-xs font-semibold text-slate-700 mb-1">ETA Days *</label>
+                      <input id="adm-cor-transit" type="text" required data-cor-validate="etaDays" oninput="App.validateCorridorInput(this)" onblur="App.validateCorridorInput(this)" placeholder="3–5 Days" class="w-full px-3 py-2 text-sm font-mono bg-white border border-slate-300 rounded-md" />
+                      <div id="adm-cor-transit-tooltip" role="tooltip" class="corridor-error-tooltip hidden"></div>
                     </div>
                     <button type="submit" class="px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-md cursor-pointer self-end whitespace-nowrap">Add</button>
                   </div>
                 </form>
 
                 <!-- Existing Corridors Table -->
-                <div class="overflow-x-auto">
+                <div class="corridor-table-wrap overflow-x-auto pb-10">
                   <table class="w-full text-left border-collapse">
                     <thead>
                       <tr class="bg-[#F8FAFC] border-b border-slate-200 text-[11px] font-semibold text-slate-500">
                         <th class="py-2.5 px-4">Zone / Corridor Name</th>
                         <th class="py-2.5 px-4">Multiplier (×)</th>
                         <th class="py-2.5 px-4">Corridor Surcharge ($)</th>
-                        <th class="py-2.5 px-4">Est. Transit Days</th>
+                        <th class="py-2.5 px-4">ETA Days</th>
                         <th class="py-2.5 px-4 text-right">Actions</th>
                       </tr>
                     </thead>
@@ -1999,6 +2065,47 @@
                   </form>
                 </div>
               </div>
+
+              <!-- Contact Page & Mailto Recipient Settings -->
+              <div class="bg-white border border-slate-200 rounded-lg p-6">
+                <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
+                  <div>
+                    <h2 class="font-display text-base font-bold text-[#0F172A] mb-1">Contact Page &amp; Mailto Recipient Settings</h2>
+                    <p class="text-xs text-slate-500">Configure the active <code class="font-mono text-slate-700">mailto:</code> recipient email, subject prefix, and California / Dubai hub addresses displayed on the public Contact page and footer.</p>
+                  </div>
+                </div>
+
+                <form id="adm-contact-settings-form" onsubmit="App.handleSaveContactSettings(event)" class="space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label for="brd-contact-email" class="block text-xs font-semibold text-slate-700 mb-1">Contact Form <code class="font-mono">mailto:</code> Recipient Email *</label>
+                      <input id="brd-contact-email" type="email" required placeholder="dispatch@apexfreight.io" class="w-full px-3.5 py-2 text-sm font-mono border border-slate-300 rounded-md" />
+                    </div>
+                    <div>
+                      <label for="brd-contact-subject" class="block text-xs font-semibold text-slate-700 mb-1">Default Mailto Subject Prefix *</label>
+                      <input id="brd-contact-subject" type="text" required placeholder="[Global Freight Inquiry]" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-md" />
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div>
+                      <label for="brd-ca-hub" class="block text-xs font-semibold text-slate-700 mb-1">North America Hub Address (California) *</label>
+                      <input id="brd-ca-hub" type="text" required class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-md" />
+                    </div>
+                    <div>
+                      <label for="brd-dubai-hub" class="block text-xs font-semibold text-slate-700 mb-1">Middle East &amp; Global Hub Address (Dubai) *</label>
+                      <input id="brd-dubai-hub" type="text" required class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-md" />
+                    </div>
+                  </div>
+
+                  <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-[11px] text-slate-500">Persisted to Supabase <code class="font-mono text-slate-700">courier_settings.branding_config</code>, IndexedDB, and localStorage.</p>
+                    <button type="submit" class="px-5 py-2.5 bg-[#C8102E] hover:bg-[#A50D25] text-white text-sm font-semibold rounded-md cursor-pointer">
+                      Save Branding &amp; Contact Settings
+                    </button>
+                  </div>
+                </form>
+              </div>
             </section>
 
             <!-- =========================================================== -->
@@ -2210,6 +2317,123 @@
       </div>
     </div>
 
+    <!-- Contact & Global Dispatch Desk Modal -->
+    <div id="contact-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
+      <div class="bg-white rounded-lg border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden fade-slide-in">
+        <div class="px-6 py-4 bg-[#0F172A] text-white flex items-center justify-between gap-4 shrink-0">
+          <div>
+            <p class="text-xs font-medium text-[#F59E0B]">Global Freight Coordination &amp; Dispatch</p>
+            <h2 id="contact-modal-title" class="font-display text-lg font-bold text-white mt-0.5">Contact &amp; Global Dispatch Desk</h2>
+          </div>
+          <button type="button" onclick="App.closeModal('contact-modal')" class="p-1.5 text-slate-300 hover:text-white cursor-pointer" aria-label="Close contact dialog">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Regional Hub Cards + Direct Mailto Link -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-[#F8FAFC] border border-slate-200 rounded-lg p-4 space-y-1.5">
+              <p class="text-xs font-bold text-[#0F172A]">North America Hub (California, USA)</p>
+              <p id="contact-ca-hub" class="text-xs text-slate-700 leading-relaxed">1450 Harbor Gateway Blvd, Suite 400, Torrance, CA 90501, United States</p>
+              <p class="text-xs text-slate-500 pt-1">Mon–Sat · 07:00–20:00 PST</p>
+              <p data-contact-phone class="font-mono tabular-nums text-xs font-semibold text-[#0F172A]">+234 809 555 0142</p>
+            </div>
+
+            <div class="bg-[#F8FAFC] border border-slate-200 rounded-lg p-4 space-y-1.5">
+              <p class="text-xs font-bold text-[#0F172A]">Middle East &amp; Global Hub (Dubai, UAE)</p>
+              <p id="contact-dubai-hub" class="text-xs text-slate-700 leading-relaxed">Plot 214-B, Al Quoz Industrial Area 3, Sheikh Zayed Road Corridor, Dubai, United Arab Emirates</p>
+              <p class="text-xs text-slate-500 pt-1">Sun–Fri · 08:00–21:00 GST</p>
+              <p data-contact-phone class="font-mono tabular-nums text-xs font-semibold text-[#0F172A]">+234 809 555 0142</p>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
+              <p class="text-xs font-semibold text-slate-500">Direct Dispatch Email</p>
+              <a
+                id="contact-direct-email-link"
+                href="mailto:dispatch@apexfreight.io"
+                class="inline-flex items-center gap-2 font-mono text-xs font-bold text-[#C8102E] hover:underline break-all"
+              >
+                <i data-lucide="mail" class="w-4 h-4 shrink-0"></i>
+                <span id="contact-direct-email-text">dispatch@apexfreight.io</span>
+              </a>
+              <p class="text-[11px] text-slate-500">Opens your default email client directly to the active dispatch recipient.</p>
+            </div>
+          </div>
+
+          <!-- Send Direct Inquiry Form -->
+          <div class="lg:col-span-7">
+            <h3 class="font-display text-base font-bold text-[#0F172A] mb-1">Send Direct Inquiry</h3>
+            <p class="text-xs text-slate-500 mb-4">Compose a freight quote request, customs inquiry, or consignment escalation.</p>
+
+            <div id="contact-confirm-banner" class="hidden mb-4 bg-emerald-50 border border-emerald-200 rounded-lg p-4 space-y-2.5 fade-slide-in">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold text-emerald-900">Email Client Launched</p>
+                  <p class="text-xs text-emerald-800 mt-0.5">
+                    Your inquiry is pre-addressed to <span id="contact-confirm-email" class="font-mono font-semibold">dispatch@apexfreight.io</span>. If your mail app did not open automatically, copy the address below.
+                  </p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="App.copyContactRecipientEmail()" class="px-3 py-1.5 bg-[#0F172A] hover:bg-slate-800 text-white text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap">
+                  Copy Email Address
+                </button>
+                <a id="contact-relaunch-mailto" href="mailto:dispatch@apexfreight.io" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-300 text-xs font-semibold rounded-md transition-colors whitespace-nowrap">
+                  Open Email App Again
+                </a>
+              </div>
+            </div>
+
+            <form id="contact-inquiry-form" onsubmit="App.handleContactFormSubmit(event)" class="space-y-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="ct-fullname" class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+                  <input id="ct-fullname" type="text" required placeholder="e.g. Jordan Rivera" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-md" />
+                </div>
+                <div>
+                  <label for="ct-email" class="block text-xs font-semibold text-slate-700 mb-1">Email Address *</label>
+                  <input id="ct-email" type="email" required placeholder="you@company.com" class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-md" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label for="ct-tracking" class="block text-xs font-semibold text-slate-700 mb-1">Tracking Number (Optional)</label>
+                  <input id="ct-tracking" type="text" placeholder="e.g. CRG-849201-NG" class="w-full px-3.5 py-2 text-sm font-mono uppercase border border-slate-300 rounded-md" />
+                </div>
+                <div>
+                  <label for="ct-type" class="block text-xs font-semibold text-slate-700 mb-1">Inquiry Type *</label>
+                  <select id="ct-type" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-md">
+                    <option value="Shipment Tracking Support">Shipment Tracking Support</option>
+                    <option value="Air / Sea / Land Freight Quote">Air / Sea / Land Freight Quote</option>
+                    <option value="Customs & Hub Clearance">Customs &amp; Hub Clearance</option>
+                    <option value="Billing & Commercial Invoice">Billing &amp; Commercial Invoice</option>
+                    <option value="General Dispatch Inquiry">General Dispatch Inquiry</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="ct-message" class="block text-xs font-semibold text-slate-700 mb-1">Message *</label>
+                <textarea id="ct-message" rows="4" required placeholder="Describe your cargo route, tracking reference, or dispatch request..." class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-md"></textarea>
+              </div>
+
+              <div class="pt-1 flex items-center justify-end gap-2">
+                <button type="button" onclick="App.closeModal('contact-modal')" class="px-4 py-2 text-xs font-semibold border border-slate-300 text-slate-700 rounded-md hover:bg-slate-50 cursor-pointer">
+                  Close
+                </button>
+                <button type="submit" class="px-5 py-2.5 bg-[#C8102E] hover:bg-[#A50D25] text-white text-xs font-semibold rounded-md transition-colors flex items-center gap-2 cursor-pointer">
+                  <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                  <span>Send Message</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Custom Confirmation Modal (Replaces window.confirm cleanly) -->
     <div id="confirm-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/60 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
       <div class="bg-white rounded-lg border border-slate-200 max-w-md w-full p-6 fade-slide-in">
@@ -2237,12 +2461,30 @@
      *
      * create table if not exists public.shipments (
      *   id text primary key,
+     *   tracking_number text not null default '',
+     *   mode text not null default 'Air',
+     *   origin text not null default '',
+     *   destination text not null default '',
+     *   status text not null default 'Booked',
+     *   tracking_section text not null default '',
+     *   price_usd numeric not null default 0,
+     *   weight_kg numeric not null default 0,
+     *   payment_method text not null default 'Card',
+     *   payment_status text not null default 'Pending',
      *   data jsonb not null,
      *   updated_at timestamptz not null default now()
      * );
      *
      * create table if not exists public.courier_users (
      *   id text primary key,
+     *   username text not null default '',
+     *   password text not null default '',
+     *   full_name text not null default '',
+     *   email text not null default '',
+     *   phone text not null default '',
+     *   address text not null default '',
+     *   role text not null default 'Operations User',
+     *   avatar_url text not null default '',
      *   data jsonb not null,
      *   updated_at timestamptz not null default now()
      * );
@@ -2250,6 +2492,7 @@
      * create table if not exists public.courier_settings (
      *   id integer primary key default 1,
      *   data jsonb not null,
+     *   rates_json jsonb,
      *   updated_at timestamptz not null default now()
      * );
      *
@@ -2301,11 +2544,11 @@
     };
 
     const DEFAULT_CORRIDORS = [
-      { id: 'domestic', name: 'Domestic / Local', multiplier: 1.0, surcharge: 0, transitDays: '1–2 Days' },
-      { id: 'continental', name: 'Regional / Continental', multiplier: 1.45, surcharge: 25, transitDays: '3–6 Days' },
-      { id: 'international', name: 'International / Intercontinental', multiplier: 2.1, surcharge: 55, transitDays: '5–14 Days' },
-      { id: 'ng-uk', name: 'Nigeria → United Kingdom (LOS → LHR)', multiplier: 1.55, surcharge: 35, transitDays: '3–5 Days' },
-      { id: 'cn-us', name: 'China → USA (SHA → HOU)', multiplier: 1.50, surcharge: 45, transitDays: '18–24 Days' }
+      { id: 'domestic', name: 'Domestic / Local', multiplier: 1.05, surcharge: 0, etaDays: '1–2 Days', transitDays: '1–2 Days' },
+      { id: 'continental', name: 'Regional / Continental', multiplier: 1.45, surcharge: 25, etaDays: '3–6 Days', transitDays: '3–6 Days' },
+      { id: 'international', name: 'International / Intercontinental', multiplier: 2.1, surcharge: 55, etaDays: '5–14 Days', transitDays: '5–14 Days' },
+      { id: 'ng-uk', name: 'Nigeria → United Kingdom (LOS → LHR)', multiplier: 1.55, surcharge: 35, etaDays: '3–5 Days', transitDays: '3–5 Days' },
+      { id: 'cn-us', name: 'China → USA (SHA → HOU)', multiplier: 1.50, surcharge: 45, etaDays: '18–24 Days', transitDays: '18–24 Days' }
     ];
 
     const SEED_SETTINGS = {
@@ -2316,7 +2559,22 @@
       supportEmail: 'dispatch@apexfreight.io',
       supportPhone: '+234 809 555 0142',
       hqAddress: '18 Adeola Odeku Street, Victoria Island, Lagos',
+      californiaHubAddress: '1450 Harbor Gateway Blvd, Suite 400, Torrance, CA 90501, United States',
+      dubaiHubAddress: 'Plot 214-B, Al Quoz Industrial Area 3, Sheikh Zayed Road Corridor, Dubai, United Arab Emirates',
+      contactRecipientEmail: 'dispatch@apexfreight.io',
+      contactSubjectPrefix: '[Global Freight Inquiry]',
       custom_logo_data_url: '',
+      branding_config: {
+        companyName: 'Apex Freight Logistics',
+        supportEmail: 'dispatch@apexfreight.io',
+        supportPhone: '+234 809 555 0142',
+        hqAddress: '18 Adeola Odeku Street, Victoria Island, Lagos',
+        californiaHubAddress: '1450 Harbor Gateway Blvd, Suite 400, Torrance, CA 90501, United States',
+        dubaiHubAddress: 'Plot 214-B, Al Quoz Industrial Area 3, Sheikh Zayed Road Corridor, Dubai, United Arab Emirates',
+        contactRecipientEmail: 'dispatch@apexfreight.io',
+        contactSubjectPrefix: '[Global Freight Inquiry]',
+        custom_logo_data_url: ''
+      },
       bankName: 'First Atlantic Commercial Bank',
       bankAccountName: 'Apex Freight Logistics Ltd',
       bankAccountNo: '0084921055',
@@ -2635,15 +2893,51 @@
     /* -----------------------------------------------------------------------
      * 2. CourierStore: Hybrid Supabase Cloud + IndexedDB + localStorage Engine
      * --------------------------------------------------------------------- */
+    function normalizeCorridorList(rawList) {
+      if (!Array.isArray(rawList) || !rawList.length) {
+        return JSON.parse(JSON.stringify(DEFAULT_CORRIDORS));
+      }
+      return rawList.map((c, idx) => {
+        const name = String(c?.name || `Corridor ${idx + 1}`).trim() || `Corridor ${idx + 1}`;
+        const id = String(c?.id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `corridor-${idx + 1}`).trim();
+        const rawMult = Number(c?.multiplier);
+        const multiplier = Number.isFinite(rawMult) && rawMult > 1.0 ? rawMult : 1.05;
+        const surcharge = Number.isFinite(Number(c?.surcharge)) && Number(c.surcharge) >= 0 ? Number(c.surcharge) : 0;
+        const etaStr = String(c?.etaDays ?? c?.transitDays ?? '3–5 Days').trim() || '3–5 Days';
+        return {
+          id,
+          name,
+          multiplier,
+          surcharge,
+          etaDays: etaStr,
+          transitDays: etaStr
+        };
+      });
+    }
+
     function normalizeSettings(raw) {
       const base = JSON.parse(JSON.stringify(SEED_SETTINGS));
       if (!raw) return base;
+      const bc = (raw.branding_config && typeof raw.branding_config === 'object') ? raw.branding_config : {};
+      const pickBrand = (field) => (raw[field] !== undefined ? raw[field] : (bc[field] !== undefined ? bc[field] : base[field]));
+      const rawCorridors = (Array.isArray(raw.corridors) && raw.corridors.length)
+        ? raw.corridors
+        : (Array.isArray(raw.rates_json?.corridors) && raw.rates_json.corridors.length ? raw.rates_json.corridors : base.corridors);
       const merged = {
         ...base,
         ...raw,
         key: 'company',
+        companyName: pickBrand('companyName'),
+        supportEmail: pickBrand('supportEmail'),
+        supportPhone: pickBrand('supportPhone'),
+        hqAddress: pickBrand('hqAddress'),
+        californiaHubAddress: pickBrand('californiaHubAddress'),
+        dubaiHubAddress: pickBrand('dubaiHubAddress'),
+        contactRecipientEmail: pickBrand('contactRecipientEmail'),
+        contactSubjectPrefix: pickBrand('contactSubjectPrefix'),
+        custom_logo_data_url: pickBrand('custom_logo_data_url'),
         wallets: { ...base.wallets, ...(raw.wallets || {}) },
-        corridors: Array.isArray(raw.corridors) && raw.corridors.length ? raw.corridors : base.corridors,
+        corridors: normalizeCorridorList(rawCorridors),
         paymentGateways: {
           crypto: {
             ...base.paymentGateways.crypto,
@@ -2657,6 +2951,17 @@
           card: { ...base.paymentGateways.card, ...(raw.paymentGateways?.card || {}) }
         },
         smtp: { ...base.smtp, ...(raw.smtp || {}) }
+      };
+      merged.branding_config = {
+        companyName: merged.companyName,
+        supportEmail: merged.supportEmail,
+        supportPhone: merged.supportPhone,
+        hqAddress: merged.hqAddress,
+        californiaHubAddress: merged.californiaHubAddress,
+        dubaiHubAddress: merged.dubaiHubAddress,
+        contactRecipientEmail: merged.contactRecipientEmail,
+        contactSubjectPrefix: merged.contactSubjectPrefix,
+        custom_logo_data_url: merged.custom_logo_data_url || ''
       };
       return merged;
     }
@@ -2944,37 +3249,205 @@
       function getSettingsBundlePayload() {
         const st = normalizeSettings(cache.settings.find((s) => s.key === 'company'));
         const rates = (cache.rates || DEFAULT_RATES).map(normalizeRate);
+        const corridors = normalizeCorridorList(st.corridors);
+        st.corridors = corridors;
         const ts = st.updatedAt || new Date().toISOString();
         st.updatedAt = ts;
+        const ratesJson = { rates, corridors };
         return {
           settings: st,
+          branding_config: st.branding_config,
+          rates_json: ratesJson,
           rates,
           updatedAt: ts
         };
+      }
+
+      function buildShipmentUpsertRow(shipment, tsOverride = null) {
+        const raw = shipment ? clone(shipment) : {};
+        const nested = (raw.data && typeof raw.data === 'object') ? clone(raw.data) : {};
+        const merged = { ...nested, ...raw };
+        delete merged.data;
+
+        const ts = tsOverride || merged.updatedAt || raw.updated_at || new Date().toISOString();
+        const trackingNumber = String(
+          merged.trackingId ?? merged.tracking_number ?? raw.id ?? ''
+        ).trim();
+        const mode = String(merged.mode ?? nested.mode ?? 'Air').trim() || 'Air';
+        const origin = String(merged.origin ?? nested.origin ?? '').trim();
+        const destination = String(merged.destination ?? nested.destination ?? '').trim();
+        const status = String(
+          merged.statusLabel ?? merged.status ?? nested.statusLabel ?? nested.status ?? 'Booked'
+        ).trim() || 'Booked';
+        const trackingSection = String(
+          merged.trackingSection ?? merged.tracking_section ?? nested.trackingSection ?? nested.tracking_section ?? 'Origin Intake Warehouse'
+        ).trim() || 'Origin Intake Warehouse';
+
+        const rawPrice = merged.pricing?.total ?? merged.price_usd ?? nested.pricing?.total ?? nested.price_usd ?? 0;
+        const priceUsd = Number.isFinite(Number(rawPrice)) ? Number(rawPrice) : 0;
+
+        const rawWeight = merged.weightKg ?? merged.weight_kg ?? nested.weightKg ?? nested.weight_kg ?? 0;
+        const weightKg = Number.isFinite(Number(rawWeight)) ? Number(rawWeight) : 0;
+
+        const paymentMethod = String(
+          merged.payment?.method ?? merged.payment_method ?? nested.payment?.method ?? nested.payment_method ?? 'Card'
+        ).trim() || 'Card';
+        const paymentStatus = String(
+          merged.payment?.status ?? merged.payment_status ?? nested.payment?.status ?? nested.payment_status ?? 'Pending'
+        ).trim() || 'Pending';
+
+        const payload = {
+          ...merged,
+          trackingId: trackingNumber,
+          mode,
+          origin,
+          destination,
+          statusLabel: status,
+          trackingSection,
+          weightKg,
+          pricing: {
+            ...(merged.pricing || {}),
+            total: priceUsd
+          },
+          payment: {
+            ...(merged.payment || {}),
+            method: paymentMethod,
+            status: paymentStatus
+          },
+          updatedAt: ts
+        };
+
+        return {
+          row: {
+            id: trackingNumber,
+            tracking_number: trackingNumber,
+            mode,
+            origin,
+            destination,
+            status,
+            tracking_section: trackingSection,
+            price_usd: priceUsd,
+            weight_kg: weightKg,
+            payment_method: paymentMethod,
+            payment_status: paymentStatus,
+            data: payload,
+            updated_at: ts
+          },
+          payload,
+          ts
+        };
+      }
+
+      function hydrateShipmentFromRow(row) {
+        if (!row) return null;
+        const payload = (row.data && typeof row.data === 'object') ? clone(row.data) : {};
+        const trackingId = String(payload.trackingId ?? row.tracking_number ?? row.id ?? '').trim();
+        if (trackingId) payload.trackingId = trackingId;
+        if (!payload.mode && row.mode) payload.mode = row.mode;
+        if (!payload.origin && row.origin) payload.origin = row.origin;
+        if (!payload.destination && row.destination) payload.destination = row.destination;
+        if (!payload.statusLabel && row.status) payload.statusLabel = row.status;
+        if (!payload.trackingSection && row.tracking_section) payload.trackingSection = row.tracking_section;
+        if ((payload.weightKg === undefined || payload.weightKg === null) && row.weight_kg !== undefined && row.weight_kg !== null) {
+          payload.weightKg = Number(row.weight_kg) || 0;
+        }
+        if ((!payload.pricing || payload.pricing.total === undefined || payload.pricing.total === null) && row.price_usd !== undefined && row.price_usd !== null) {
+          payload.pricing = { ...(payload.pricing || {}), total: Number(row.price_usd) || 0 };
+        }
+        if (!payload.payment || !payload.payment.method || !payload.payment.status) {
+          payload.payment = {
+            ...(payload.payment || {}),
+            method: payload.payment?.method || row.payment_method || 'Card',
+            status: payload.payment?.status || row.payment_status || 'Pending'
+          };
+        }
+        if (!payload.updatedAt && row.updated_at) payload.updatedAt = row.updated_at;
+        return payload;
+      }
+
+      function buildUserUpsertRow(user, tsOverride = null) {
+        const raw = user ? clone(user) : {};
+        const nested = (raw.data && typeof raw.data === 'object') ? clone(raw.data) : {};
+        const merged = { ...nested, ...raw };
+        delete merged.data;
+
+        const ts = tsOverride || merged.updatedAt || raw.updated_at || new Date().toISOString();
+        const username = String(merged.username ?? merged.id ?? raw.id ?? '').trim();
+        const password = String(merged.password ?? nested.password ?? '');
+        const fullName = String(merged.fullName ?? merged.full_name ?? nested.fullName ?? nested.full_name ?? username).trim();
+        const email = String(merged.email ?? nested.email ?? '').trim();
+        const phone = String(merged.phone ?? nested.phone ?? '').trim();
+        const address = String(merged.address ?? nested.address ?? '').trim();
+        const role = String(merged.role ?? nested.role ?? 'Operations User').trim() || 'Operations User';
+        const avatarUrl = String(merged.photoDataUrl ?? merged.avatar_url ?? nested.photoDataUrl ?? nested.avatar_url ?? '');
+
+        const payload = {
+          ...merged,
+          username,
+          password,
+          fullName,
+          email,
+          phone,
+          address,
+          role,
+          photoDataUrl: avatarUrl,
+          updatedAt: ts
+        };
+
+        return {
+          row: {
+            id: username,
+            username,
+            password,
+            full_name: fullName,
+            email,
+            phone,
+            address,
+            role,
+            avatar_url: avatarUrl,
+            data: payload,
+            updated_at: ts
+          },
+          payload,
+          ts
+        };
+      }
+
+      function hydrateUserFromRow(row) {
+        if (!row) return null;
+        const payload = (row.data && typeof row.data === 'object') ? clone(row.data) : {};
+        const username = String(payload.username ?? row.username ?? row.id ?? '').trim();
+        if (username) payload.username = username;
+        if (payload.password === undefined && row.password !== undefined) payload.password = row.password || '';
+        if (!payload.fullName && row.full_name) payload.fullName = row.full_name;
+        if (!payload.email && row.email) payload.email = row.email;
+        if (!payload.phone && row.phone) payload.phone = row.phone;
+        if (!payload.address && row.address) payload.address = row.address;
+        if (!payload.role && row.role) payload.role = row.role;
+        if (payload.photoDataUrl === undefined && row.avatar_url !== undefined) payload.photoDataUrl = row.avatar_url || '';
+        if (!payload.updatedAt && row.updated_at) payload.updatedAt = row.updated_at;
+        return payload;
       }
 
       async function fetchRemoteShipmentRow(trackingId) {
         if (!supabaseClient || !trackingId) return null;
         const { data, error } = await supabaseClient
           .from('shipments')
-          .select('id, data, updated_at')
+          .select('*')
           .eq('id', trackingId)
           .maybeSingle();
         if (error) throw error;
         if (!data) return null;
-        const payload = data.data ? clone(data.data) : { trackingId: data.id };
-        if (!payload.trackingId) payload.trackingId = data.id;
+        const payload = hydrateShipmentFromRow(data);
         const tsMs = Math.max(toMs(data.updated_at), toMs(payload.updatedAt));
         const tsIso = payload.updatedAt || data.updated_at || '';
-        if (!payload.updatedAt && data.updated_at) payload.updatedAt = data.updated_at;
         return { payload, tsMs, tsIso };
       }
 
       async function pushShipmentToCloud(shipment, options = {}) {
         if (!supabaseClient) return { ok: false, skipped: true };
         const { force = false, baseUpdatedAt = null, source = 'offline_queue' } = options;
-        const ts = shipment.updatedAt || new Date().toISOString();
-        const payload = { ...clone(shipment), updatedAt: ts };
+        const { row, payload, ts } = buildShipmentUpsertRow(shipment);
 
         if (!force && baseUpdatedAt) {
           const remoteRow = await fetchRemoteShipmentRow(payload.trackingId);
@@ -2995,7 +3468,7 @@
 
         const { error } = await supabaseClient
           .from('shipments')
-          .upsert({ id: payload.trackingId, data: payload, updated_at: ts }, { onConflict: 'id' });
+          .upsert(row, { onConflict: 'id' });
         if (error) throw error;
         delete pendingOps.shipments[payload.trackingId];
         clearConflictEntry(payload.trackingId);
@@ -3018,11 +3491,10 @@
 
       async function pushUserToCloud(user) {
         if (!supabaseClient) return { ok: false, skipped: true };
-        const ts = user.updatedAt || new Date().toISOString();
-        const payload = { ...clone(user), updatedAt: ts };
+        const { row, payload } = buildUserUpsertRow(user);
         const { error } = await supabaseClient
           .from('courier_users')
-          .upsert({ id: payload.username, data: payload, updated_at: ts }, { onConflict: 'id' });
+          .upsert(row, { onConflict: 'id' });
         if (error) throw error;
         delete pendingOps.users[payload.username];
         saveQueue();
@@ -3044,9 +3516,14 @@
       async function pushSettingsBundleToCloud() {
         if (!supabaseClient) return { ok: false, skipped: true };
         const bundle = getSettingsBundlePayload();
-        const { error } = await supabaseClient
+        let { error } = await supabaseClient
           .from('courier_settings')
-          .upsert({ id: 1, data: bundle, updated_at: bundle.updatedAt }, { onConflict: 'id' });
+          .upsert({ id: 1, data: bundle, rates_json: bundle.rates_json, updated_at: bundle.updatedAt }, { onConflict: 'id' });
+        if (error && /rates_json|PGRST204|column/i.test(String(error.message || error.code || ''))) {
+          ({ error } = await supabaseClient
+            .from('courier_settings')
+            .upsert({ id: 1, data: bundle, updated_at: bundle.updatedAt }, { onConflict: 'id' }));
+        }
         if (error) throw error;
         pendingOps.settings = null;
         saveQueue();
@@ -3109,9 +3586,9 @@
             }
 
             const [shipRes, userRes, settingsRes] = await Promise.all([
-              supabaseClient.from('shipments').select('id, data, updated_at'),
-              supabaseClient.from('courier_users').select('id, data, updated_at'),
-              supabaseClient.from('courier_settings').select('id, data, updated_at').eq('id', 1).maybeSingle()
+              supabaseClient.from('shipments').select('*'),
+              supabaseClient.from('courier_users').select('*'),
+              supabaseClient.from('courier_settings').select('*').eq('id', 1).maybeSingle()
             ]);
 
             if (shipRes.error) throw shipRes.error;
@@ -3133,10 +3610,8 @@
             } else {
               const remoteMap = new Map();
               remoteShips.forEach((row) => {
-                const payload = row.data ? clone(row.data) : { trackingId: row.id };
-                if (!payload.trackingId) payload.trackingId = row.id;
+                const payload = hydrateShipmentFromRow(row);
                 const ts = Math.max(toMs(row.updated_at), toMs(payload.updatedAt));
-                if (!payload.updatedAt && row.updated_at) payload.updatedAt = row.updated_at;
                 remoteMap.set(payload.trackingId, { payload, ts });
               });
 
@@ -3217,10 +3692,8 @@
             } else {
               const remoteUserMap = new Map();
               remoteUsers.forEach((row) => {
-                const payload = row.data ? clone(row.data) : { username: row.id };
-                if (!payload.username) payload.username = row.id;
+                const payload = hydrateUserFromRow(row);
                 const ts = Math.max(toMs(row.updated_at), toMs(payload.updatedAt));
-                if (!payload.updatedAt && row.updated_at) payload.updatedAt = row.updated_at;
                 remoteUserMap.set(payload.username, { payload, ts });
               });
 
@@ -3273,8 +3746,27 @@
               await pushSettingsBundleToCloud();
             } else {
               const remData = remoteSettingsRow.data || {};
-              const remSettingsRaw = remData.settings ? remData.settings : remData;
-              const remRatesRaw = Array.isArray(remData.rates) ? remData.rates : null;
+              const remRatesJson = (remoteSettingsRow.rates_json && typeof remoteSettingsRow.rates_json === 'object')
+                ? remoteSettingsRow.rates_json
+                : ((remData.rates_json && typeof remData.rates_json === 'object') ? remData.rates_json : null);
+              const remCorridors = (Array.isArray(remRatesJson?.corridors) && remRatesJson.corridors.length)
+                ? remRatesJson.corridors
+                : (Array.isArray(remData.settings?.corridors) && remData.settings.corridors.length ? remData.settings.corridors : null);
+              const remSettingsRaw = remData.settings
+                ? {
+                    ...remData.settings,
+                    ...(remCorridors ? { corridors: remCorridors } : {}),
+                    ...(remData.branding_config && typeof remData.branding_config === 'object'
+                      ? { branding_config: remData.branding_config }
+                      : {})
+                  }
+                : {
+                    ...remData,
+                    ...(remCorridors ? { corridors: remCorridors } : {})
+                  };
+              const remRatesRaw = Array.isArray(remRatesJson?.rates) && remRatesJson.rates.length
+                ? remRatesJson.rates
+                : (Array.isArray(remData.rates) ? remData.rates : null);
               const remTs = Math.max(
                 toMs(remoteSettingsRow.updated_at),
                 toMs(remData.updatedAt),
@@ -3497,14 +3989,13 @@
             try {
               const { data, error } = await supabaseClient
                 .from('shipments')
-                .select('id, data, updated_at')
+                .select('*')
                 .ilike('id', norm)
                 .maybeSingle();
-              if (!error && data && data.data) {
-                const remoteRec = clone(data.data);
-                if (!remoteRec.trackingId) remoteRec.trackingId = data.id;
+              if (!error && data) {
+                const remoteRec = hydrateShipmentFromRow(data);
                 const localRec = cache.shipments.find((s) => s.trackingId.toUpperCase() === norm);
-                if (!activeConflicts[remoteRec.trackingId] && (!localRec || Math.max(toMs(data.updated_at), toMs(remoteRec.updatedAt)) >= toMs(localRec.updatedAt))) {
+                if (remoteRec && !activeConflicts[remoteRec.trackingId] && (!localRec || Math.max(toMs(data.updated_at), toMs(remoteRec.updatedAt)) >= toMs(localRec.updatedAt))) {
                   upsertCache('shipments', 'trackingId', remoteRec);
                   if (!useMemoryMirror && db) await idbPut('shipments', clone(remoteRec));
                 }
@@ -3827,7 +4318,7 @@
         tax: Number(tax.toFixed(2)),
         cardFee: Number(cardFee.toFixed(2)),
         total: Number(total.toFixed(2)),
-        transit: (corridorObj && corridorObj.transitDays) || (rule.transitDays && rule.transitDays[corridorId]) || '3–5 Days'
+        transit: (corridorObj && (corridorObj.etaDays || corridorObj.transitDays)) || (rule.transitDays && rule.transitDays[corridorId]) || '3–5 Days'
       };
     }
 
@@ -3838,13 +4329,20 @@
       return `CRG-${num}-${suffix}`;
     }
 
-    function defaultEtaForMode(mode, corridor) {
+    function defaultEtaForMode(mode, corridor, settingsObj = null) {
+      const corObj = getCorridorById(settingsObj, corridor);
+      const etaRaw = String(corObj?.etaDays || corObj?.transitDays || '');
+      const nums = etaRaw.match(/\d+/g);
       const daysMap = {
         Air: { domestic: 2, continental: 3, international: 5 },
         Sea: { domestic: 5, continental: 12, international: 21 },
         Land: { domestic: 2, continental: 5, international: 8 }
       };
-      const days = (daysMap[mode] && daysMap[mode][corridor]) || 5;
+      let days = (daysMap[mode] && daysMap[mode][corridor]) || 0;
+      if (!days && nums && nums.length) {
+        days = Math.max(1, parseInt(nums[nums.length - 1], 10) || 5);
+      }
+      if (!days) days = 5;
       const target = new Date();
       target.setDate(target.getDate() + days);
       return target.toISOString().split('T')[0];
@@ -3948,6 +4446,7 @@
         activeSection: 'overview',
         activeAdminSection: 'shipments',
         activePublicTrackingId: 'CRG-849201-NG',
+        selectedTrackingStage: null,
         publicCalcMode: 'Air',
         createMode: 'Air',
         paymentMethod: 'Card',
@@ -4013,8 +4512,33 @@
         });
         const footerContact = document.getElementById('footer-brand-contact');
         if (footerContact) {
-          footerContact.textContent = `${st.hqAddress} · ${st.supportEmail} · ${st.supportPhone || ''}`;
+          footerContact.textContent = `${st.contactRecipientEmail || st.supportEmail} · ${st.supportPhone || ''}`;
         }
+        const caHub = st.californiaHubAddress || SEED_SETTINGS.californiaHubAddress;
+        const dubaiHub = st.dubaiHubAddress || SEED_SETTINGS.dubaiHubAddress;
+        const contactEmail = (st.contactRecipientEmail || st.supportEmail || SEED_SETTINGS.contactRecipientEmail).trim();
+        const supportPhone = st.supportPhone || SEED_SETTINGS.supportPhone;
+
+        const footerCaHub = document.getElementById('footer-ca-hub');
+        if (footerCaHub) footerCaHub.textContent = caHub;
+        const footerDubaiHub = document.getElementById('footer-dubai-hub');
+        if (footerDubaiHub) footerDubaiHub.textContent = dubaiHub;
+
+        const contactCaHub = document.getElementById('contact-ca-hub');
+        if (contactCaHub) contactCaHub.textContent = caHub;
+        const contactDubaiHub = document.getElementById('contact-dubai-hub');
+        if (contactDubaiHub) contactDubaiHub.textContent = dubaiHub;
+        document.querySelectorAll('[data-contact-phone]').forEach((el) => {
+          el.textContent = supportPhone;
+        });
+
+        const directEmailLink = document.getElementById('contact-direct-email-link');
+        if (directEmailLink) directEmailLink.href = `mailto:${contactEmail}`;
+        const directEmailText = document.getElementById('contact-direct-email-text');
+        if (directEmailText) directEmailText.textContent = contactEmail;
+        const confirmEmail = document.getElementById('contact-confirm-email');
+        if (confirmEmail) confirmEmail.textContent = contactEmail;
+
         document.title = `${st.companyName} — Global Courier & Freight Management`;
       }
 
@@ -4034,6 +4558,8 @@
             sel.value = prev;
           } else if (corridors.some((c) => c.id === 'international')) {
             sel.value = 'international';
+          } else if (corridors[0]) {
+            sel.value = corridors[0].id;
           }
         });
       }
@@ -4595,6 +5121,7 @@
         const input = document.getElementById('public-track-input');
         if (input) input.value = trackingId;
         state.activePublicTrackingId = trackingId.trim().toUpperCase();
+        state.selectedTrackingStage = null;
         await CourierStore.syncCloud({ pushPending: false, silent: true });
         await CourierStore.getShipment(state.activePublicTrackingId);
         await reloadData();
@@ -4602,6 +5129,16 @@
         populateCorridorSelects();
         applyPaymentGatewaysUI();
         renderQuickChips();
+        renderPublicTrackingResult(state.activePublicTrackingId);
+        safeIcons();
+      }
+
+      function selectTrackingMilestone(stageIdx) {
+        if (stageIdx === null || stageIdx === undefined || state.selectedTrackingStage === stageIdx) {
+          state.selectedTrackingStage = null;
+        } else {
+          state.selectedTrackingStage = Number(stageIdx);
+        }
         renderPublicTrackingResult(state.activePublicTrackingId);
         safeIcons();
       }
@@ -4632,42 +5169,125 @@
         const sortedEvents = [...(shipment.events || [])].sort(
           (a, b) => new Date(b.timestamp) - new Date(a.timestamp)
         );
+        const stageEventMap = {};
+        [...(shipment.events || [])]
+          .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+          .forEach((ev) => {
+            if (ev.stageIdx !== undefined && ev.stageIdx !== null) {
+              stageEventMap[Number(ev.stageIdx)] = ev;
+            }
+          });
 
-        const stepperHtml = STAGES.map((stage) => {
-          const completed = shipment.statusStage > stage.idx;
-          const current = shipment.statusStage === stage.idx;
-          const dotClass = completed
-            ? 'bg-[#0F172A] text-white border-[#0F172A]'
+        const activeStageIdx = Math.max(0, Math.min(STAGES.length - 1, Number(shipment.statusStage || 0)));
+        const progressPct = Math.round((activeStageIdx / (STAGES.length - 1)) * 100);
+        const selectedStage = state.selectedTrackingStage !== null ? STAGES.find((st) => st.idx === state.selectedTrackingStage) : null;
+        const displayedEvents = selectedStage
+          ? sortedEvents.filter((ev) => Number(ev.stageIdx) === selectedStage.idx)
+          : sortedEvents;
+
+        const milestoneNodesHtml = STAGES.map((stage) => {
+          const completed = activeStageIdx > stage.idx;
+          const current = activeStageIdx === stage.idx;
+          const isSelected = state.selectedTrackingStage === stage.idx;
+          const stageEvent = stageEventMap[stage.idx] || null;
+          const stageEventCount = sortedEvents.filter((ev) => Number(ev.stageIdx) === stage.idx).length;
+
+          const cardStyle = current
+            ? 'border-[#C8102E] bg-[#FFF5F6]/70'
+            : completed
+              ? 'border-[#0F172A]/25 bg-[#F8FAFC]'
+              : 'border-slate-200 bg-white opacity-75 hover:opacity-100';
+          const selectedRing = isSelected ? 'ring-2 ring-[#0F172A] shadow-sm opacity-100' : 'hover:border-slate-400';
+
+          const badgeClass = completed
+            ? 'bg-[#0F172A] text-white'
             : current
-              ? 'bg-[#C8102E] text-white border-[#C8102E] ring-4 ring-[#C8102E]/15'
-              : 'bg-white text-slate-400 border-slate-300';
-          const textClass = completed || current ? 'text-[#0F172A] font-semibold' : 'text-slate-400';
+              ? 'bg-[#C8102E] text-white'
+              : 'bg-slate-100 text-slate-500 border border-slate-300';
+          const stateLabel = completed
+            ? 'Completed'
+            : current
+              ? 'Active Stage'
+              : 'Upcoming';
+          const stateTextClass = completed
+            ? 'text-emerald-700'
+            : current
+              ? 'text-[#C8102E]'
+              : 'text-slate-400';
 
           return `
-            <div class="flex flex-col items-start sm:items-center relative flex-1 min-w-[110px]">
-              <div class="flex items-center w-full">
-                <div class="hidden sm:block h-0.5 flex-1 ${stage.idx === 0 ? 'bg-transparent' : (shipment.statusStage >= stage.idx ? 'bg-[#0F172A]' : 'bg-slate-200')}"></div>
-                <div class="w-7 h-7 rounded-full border-2 flex items-center justify-center text-xs font-mono font-bold shrink-0 ${dotClass}">
-                  ${completed ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : (stage.idx + 1)}
-                </div>
-                <div class="hidden sm:block h-0.5 flex-1 ${stage.idx === STAGES.length - 1 ? 'bg-transparent' : (shipment.statusStage > stage.idx ? 'bg-[#0F172A]' : 'bg-slate-200')}"></div>
+            <button
+              type="button"
+              onclick="App.selectTrackingMilestone(${stage.idx})"
+              aria-pressed="${isSelected ? 'true' : 'false'}"
+              class="text-left rounded-lg border p-3.5 transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${cardStyle} ${selectedRing}"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-6 h-6 rounded-full text-[11px] font-mono font-bold flex items-center justify-center shrink-0 ${badgeClass}">
+                  ${completed ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : `0${stage.idx + 1}`}
+                </span>
+                <span class="text-[11px] font-semibold ${stateTextClass} flex items-center gap-1">
+                  ${current ? '<span class="w-1.5 h-1.5 rounded-full bg-[#C8102E] animate-pulse"></span>' : ''}
+                  ${stateLabel}
+                </span>
               </div>
-              <span class="mt-2 text-xs sm:text-center leading-tight ${textClass}">${esc(stage.label)}</span>
+              <div>
+                <p class="text-xs font-bold text-[#0F172A] leading-snug">${esc(stage.label)}</p>
+                <p class="text-[11px] text-slate-500 mt-1 font-mono tabular-nums truncate">
+                  ${stageEvent ? fmtDateShort(stageEvent.timestamp) : (current ? 'In progress' : 'Scheduled')}
+                </p>
+                <p class="text-[11px] text-slate-500 truncate mt-0.5">
+                  ${stageEvent ? esc(stageEvent.location || stageEvent.trackingSection) : 'Awaiting scan'}
+                </p>
+              </div>
+              <div class="pt-2 border-t border-slate-200/80 flex items-center justify-between text-[10px] font-mono">
+                <span class="${stageEventCount > 0 ? 'text-slate-700 font-semibold' : 'text-slate-400'}">${stageEventCount} ${stageEventCount === 1 ? 'log' : 'logs'}</span>
+                <span class="${isSelected ? 'text-[#C8102E] font-bold' : 'text-slate-400'}">${isSelected ? 'Filtered' : 'Inspect'}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        const railSegmentsHtml = STAGES.map((stage) => {
+          const reached = activeStageIdx >= stage.idx;
+          const isCurrent = activeStageIdx === stage.idx;
+          const leftFilled = stage.idx === 0 ? 'bg-transparent' : (activeStageIdx >= stage.idx ? 'bg-[#0F172A]' : 'bg-slate-200');
+          const rightFilled = stage.idx === STAGES.length - 1 ? 'bg-transparent' : (activeStageIdx > stage.idx ? 'bg-[#0F172A]' : 'bg-slate-200');
+          const nodeDot = isCurrent
+            ? 'bg-[#C8102E] border-[#C8102E] ring-4 ring-[#C8102E]/20'
+            : reached
+              ? 'bg-[#0F172A] border-[#0F172A]'
+              : 'bg-white border-slate-300';
+          return `
+            <div class="flex items-center">
+              <div class="h-1 flex-1 ${leftFilled}"></div>
+              <div class="w-3 h-3 rounded-full border-2 shrink-0 ${nodeDot}"></div>
+              <div class="h-1 flex-1 ${rightFilled}"></div>
             </div>
           `;
         }).join('');
 
-        const timelineHtml = sortedEvents.map((ev, index) => `
-          <div class="relative pl-6 pb-5 ${index === sortedEvents.length - 1 ? 'pb-0' : 'border-l border-slate-200'}">
-            <span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#F59E0B] ring-4 ring-[#F59E0B]/20' : 'bg-slate-400'}"></span>
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <p class="text-sm font-semibold text-[#0F172A]">${esc(ev.stageLabel)} · <span class="text-slate-600 font-medium">${esc(ev.trackingSection)}</span></p>
-              <time class="font-mono tabular-nums text-xs text-slate-500">${fmtDateTime(ev.timestamp)}</time>
+        const timelineHtml = displayedEvents.length
+          ? displayedEvents.map((ev, index) => `
+              <div class="relative pl-6 pb-5 ${index === displayedEvents.length - 1 ? 'pb-0' : 'border-l border-slate-200'}">
+                <span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full ${index === 0 ? 'bg-[#F59E0B] ring-4 ring-[#F59E0B]/20' : 'bg-slate-400'}"></span>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <p class="text-sm font-semibold text-[#0F172A]">${esc(ev.stageLabel)} · <span class="text-slate-600 font-medium">${esc(ev.trackingSection)}</span></p>
+                  <time class="font-mono tabular-nums text-xs text-slate-500">${fmtDateTime(ev.timestamp)}</time>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">${esc(ev.location)} · Logged by ${esc(ev.author || 'Dispatch Control')}</p>
+                <p class="text-sm text-slate-700 mt-2 leading-relaxed">${esc(ev.comment)}</p>
+              </div>
+            `).join('')
+          : `
+            <div class="rounded-md border border-dashed border-slate-300 bg-[#F8FAFC] p-5 text-center space-y-2">
+              <p class="text-sm font-semibold text-[#0F172A]">No dispatcher remarks logged yet for "${esc(selectedStage?.label || '')}".</p>
+              <p class="text-xs text-slate-500">Remarks will appear here as soon as operations scans this milestone.</p>
+              <button type="button" onclick="App.selectTrackingMilestone(null)" class="mt-1 px-3 py-1.5 text-xs font-semibold bg-[#0F172A] text-white rounded hover:bg-slate-800 cursor-pointer">
+                Show All Updates
+              </button>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">${esc(ev.location)} · Logged by ${esc(ev.author || 'Dispatch Control')}</p>
-            <p class="text-sm text-slate-700 mt-2 leading-relaxed">${esc(ev.comment)}</p>
-          </div>
-        `).join('');
+          `;
 
         container.innerHTML = `
           <div class="bg-white border border-slate-200 rounded-lg overflow-hidden fade-slide-in">
@@ -4680,7 +5300,7 @@
                     ${esc(shipment.mode)} Freight
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span>${esc(CORRIDOR_LABELS[shipment.corridor] || shipment.corridor)}</span>
+                  <span>${esc(getCorridorDisplay(shipment.corridor))}</span>
                   <span aria-hidden="true">·</span>
                   <span class="font-mono tabular-nums">${Number(shipment.weightKg).toFixed(1)} kg</span>
                   <span aria-hidden="true">·</span>
@@ -4733,10 +5353,36 @@
               </div>
             </div>
 
-            <!-- 6-Stage Progress Stepper -->
-            <div class="p-6 border-b border-slate-200 overflow-x-auto">
-              <div class="flex items-start justify-between gap-2 min-w-[640px]">
-                ${stepperHtml}
+            <!-- Visual CSS Grid Milestone Progress Graph -->
+            <div class="p-6 border-b border-slate-200 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-display text-sm font-bold text-[#0F172A]">Visual Milestone Timeline Graph</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Select any milestone node below to inspect or filter dispatcher remarks for that stage.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-1 rounded bg-[#F8FAFC] border border-slate-200 font-mono tabular-nums text-xs font-semibold text-[#0F172A]">
+                    Stage ${activeStageIdx + 1} of ${STAGES.length} · ${progressPct}% Complete
+                  </span>
+                  ${selectedStage ? `
+                    <button type="button" onclick="App.selectTrackingMilestone(null)" class="px-2.5 py-1 rounded bg-[#0F172A] text-white text-xs font-semibold hover:bg-slate-800 cursor-pointer">
+                      Show All Milestones
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- Desktop Continuous Rail & Mobile Progress Bar -->
+              <div class="hidden lg:grid grid-cols-6 items-center px-1" aria-hidden="true">
+                ${railSegmentsHtml}
+              </div>
+              <div class="lg:hidden w-full h-1.5 bg-slate-200 rounded-full overflow-hidden" aria-hidden="true">
+                <div class="h-full bg-[#C8102E] transition-all duration-300" style="width: ${Math.max(8, progressPct)}%"></div>
+              </div>
+
+              <!-- Responsive 6-Node CSS Grid -->
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                ${milestoneNodesHtml}
               </div>
             </div>
 
@@ -4744,10 +5390,18 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
               <!-- Tracking Comments & Notes Log -->
               <div class="lg:col-span-7 p-6">
-                <div class="flex items-center justify-between mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                   <h3 class="font-display text-base font-bold text-[#0F172A]">Tracking Section &amp; Comments Log</h3>
-                  <span class="font-mono tabular-nums text-xs text-slate-500">${sortedEvents.length} recorded updates</span>
+                  <span class="font-mono tabular-nums text-xs text-slate-500">
+                    ${selectedStage ? `${displayedEvents.length} of ${sortedEvents.length} updates` : `${sortedEvents.length} recorded updates`}
+                  </span>
                 </div>
+                ${selectedStage ? `
+                  <div class="mb-4 px-3.5 py-2 rounded-md bg-[#F8FAFC] border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="text-slate-700">Filtering remarks for <strong class="text-[#0F172A]">Stage 0${selectedStage.idx + 1}: ${esc(selectedStage.label)}</strong></span>
+                    <button type="button" onclick="App.selectTrackingMilestone(null)" class="font-semibold text-[#C8102E] hover:underline cursor-pointer">Clear filter</button>
+                  </div>
+                ` : ''}
                 <div class="ml-1.5">
                   ${timelineHtml}
                 </div>
@@ -4846,10 +5500,7 @@
           weightKg: parseFloat(document.getElementById('pub-calc-weight')?.value) || 10
         };
 
-        if (state.sessionRole === 'admin' && !state.impersonatedByAdmin) {
-          showMasterAdmin('shipments');
-          toast('Admin Console active — create shipment directly.');
-        } else if (state.currentUser) {
+        if (state.currentUser) {
           showDashboard('create');
           applyPendingQuoteTransfer();
         } else {
@@ -4867,7 +5518,7 @@
         if (q.destination) document.getElementById('cs-destination').value = q.destination;
         document.getElementById('cs-corridor').value = q.corridor;
         document.getElementById('cs-weight').value = q.weightKg;
-        document.getElementById('cs-eta').value = defaultEtaForMode(q.mode, q.corridor);
+        document.getElementById('cs-eta').value = defaultEtaForMode(q.mode, q.corridor, state.settings);
         updateCreateQuote();
         toast('Quote parameters transferred to booking form.');
       }
@@ -4876,10 +5527,7 @@
       function updateAuthHeaderButton() {
         const btn = document.getElementById('header-auth-btn');
         const pubCta = document.getElementById('pub-book-cta');
-        if (state.sessionRole === 'admin' && !state.impersonatedByAdmin) {
-          if (btn) btn.textContent = 'Open Admin Console';
-          if (pubCta) pubCta.querySelector('span').textContent = 'Open Master Admin Console';
-        } else if (state.currentUser) {
+        if (state.currentUser && state.sessionRole !== 'admin') {
           if (btn) btn.textContent = 'Open Dashboard';
           if (pubCta) pubCta.querySelector('span').textContent = 'Book This Quote in Dashboard';
         } else {
@@ -4889,9 +5537,7 @@
       }
 
       function openAuthOrDashboard() {
-        if (state.sessionRole === 'admin' && !state.impersonatedByAdmin) {
-          showMasterAdmin(state.activeAdminSection || 'shipments');
-        } else if (state.currentUser) {
+        if (state.currentUser && state.sessionRole !== 'admin') {
           showDashboard('overview');
         } else {
           openModal('auth-modal');
@@ -4991,6 +5637,7 @@
         document.getElementById('admin-view').classList.add('hidden');
         document.getElementById('public-view').classList.remove('hidden');
         updateImpersonationBanner();
+        updateAuthHeaderButton();
         applyBrandingUI();
         populateCorridorSelects();
         renderQuickChips();
@@ -5075,7 +5722,7 @@
           renderDirectoryTable();
         } else if (sectionId === 'create') {
           if (!document.getElementById('cs-eta').value) {
-            document.getElementById('cs-eta').value = defaultEtaForMode(state.createMode, document.getElementById('cs-corridor').value);
+            document.getElementById('cs-eta').value = defaultEtaForMode(state.createMode, document.getElementById('cs-corridor').value, state.settings);
           }
           applyPaymentGatewaysUI();
           updateCreateQuote();
@@ -5190,7 +5837,7 @@
         });
         const corridor = document.getElementById('cs-corridor')?.value || 'international';
         const etaEl = document.getElementById('cs-eta');
-        if (etaEl) etaEl.value = defaultEtaForMode(mode, corridor);
+        if (etaEl) etaEl.value = defaultEtaForMode(mode, corridor, state.settings);
         updateCreateQuote();
       }
 
@@ -5414,7 +6061,8 @@
         // Reset form and show immediate confirmation bar
         document.getElementById('create-shipment-form').reset();
         document.getElementById('cs-weight').value = '18.0';
-        document.getElementById('cs-eta').value = defaultEtaForMode(state.createMode, 'international');
+        const resetCorridor = document.getElementById('cs-corridor')?.value || 'international';
+        document.getElementById('cs-eta').value = defaultEtaForMode(state.createMode, resetCorridor, state.settings);
         updateCreateQuote();
 
         const panel = document.getElementById('create-success-panel');
@@ -5858,6 +6506,61 @@
         }
       }
 
+      /* -------------------- Public Contact & Global Dispatch Modal -------------------- */
+      function openContactModal() {
+        applyBrandingUI();
+        const banner = document.getElementById('contact-confirm-banner');
+        if (banner) banner.classList.add('hidden');
+        openModal('contact-modal');
+      }
+
+      function handleContactFormSubmit(e) {
+        e.preventDefault();
+        const st = state.settings || SEED_SETTINGS;
+        const recipient = (st.contactRecipientEmail || st.supportEmail || SEED_SETTINGS.contactRecipientEmail || 'dispatch@apexfreight.io').trim();
+        const prefix = (st.contactSubjectPrefix || SEED_SETTINGS.contactSubjectPrefix || '[Global Freight Inquiry]').trim();
+
+        const fullName = document.getElementById('ct-fullname').value.trim();
+        const senderEmail = document.getElementById('ct-email').value.trim();
+        const trackingNum = document.getElementById('ct-tracking').value.trim().toUpperCase();
+        const inquiryType = document.getElementById('ct-type').value;
+        const message = document.getElementById('ct-message').value.trim();
+
+        const subjectParts = [prefix, inquiryType];
+        if (trackingNum) subjectParts.push(`Ref: ${trackingNum}`);
+        const subject = subjectParts.join(' ');
+
+        const bodyLines = [
+          `Name: ${fullName}`,
+          `Email: ${senderEmail}`,
+          `Inquiry Type: ${inquiryType}`,
+          `Tracking Number: ${trackingNum || 'N/A'}`,
+          '',
+          'Message:',
+          message,
+          '',
+          '---',
+          `Sent via ${st.companyName || 'Apex Freight Logistics'} Global Dispatch Desk`
+        ];
+        const mailtoUrl = `mailto:${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+
+        const confirmEmailEl = document.getElementById('contact-confirm-email');
+        if (confirmEmailEl) confirmEmailEl.textContent = recipient;
+        const relaunchEl = document.getElementById('contact-relaunch-mailto');
+        if (relaunchEl) relaunchEl.href = mailtoUrl;
+        const banner = document.getElementById('contact-confirm-banner');
+        if (banner) banner.classList.remove('hidden');
+
+        toast(`Launching email client addressed to ${recipient}.`);
+        window.location.href = mailtoUrl;
+      }
+
+      function copyContactRecipientEmail() {
+        const st = state.settings || SEED_SETTINGS;
+        const recipient = (st.contactRecipientEmail || st.supportEmail || SEED_SETTINGS.contactRecipientEmail || 'dispatch@apexfreight.io').trim();
+        copyRawText(recipient, 'Recipient email address');
+      }
+
       function openCodesModal(trackingId) {
         const s = state.shipments.find((item) => item.trackingId === trackingId);
         if (!s) return;
@@ -6278,7 +6981,7 @@
           if (etaEl && !etaEl.value) {
             const mode = document.getElementById('adm-cs-mode')?.value || 'Air';
             const cor = document.getElementById('adm-cs-corridor')?.value || 'international';
-            etaEl.value = defaultEtaForMode(mode, cor);
+            etaEl.value = defaultEtaForMode(mode, cor, state.settings);
           }
           updateAdminCreateQuote();
           renderAdminShipmentsTable();
@@ -6337,7 +7040,7 @@
         const stageIdx = Number(document.getElementById('adm-cs-stage').value) || 0;
         const trackingSection = document.getElementById('adm-cs-section').value.trim() || 'Origin Intake Warehouse';
         const payRefInput = document.getElementById('adm-cs-pay-ref').value.trim();
-        const eta = document.getElementById('adm-cs-eta').value || defaultEtaForMode(mode, corridor);
+        const eta = document.getElementById('adm-cs-eta').value || defaultEtaForMode(mode, corridor, state.settings);
         const comment = document.getElementById('adm-cs-comment').value.trim();
 
         const quote = calculateFreightQuote(state.rates, mode, corridor, weightKg, state.settings, payMethod);
@@ -6410,7 +7113,8 @@
         document.getElementById('adm-create-shipment-form').reset();
         document.getElementById('adm-cs-weight').value = '20.0';
         document.getElementById('adm-cs-section').value = 'Origin Intake Warehouse';
-        document.getElementById('adm-cs-eta').value = defaultEtaForMode('Air', 'international');
+        const resetAdmCor = document.getElementById('adm-cs-corridor')?.value || 'international';
+        document.getElementById('adm-cs-eta').value = defaultEtaForMode('Air', resetAdmCor, state.settings);
         updateAdminCreateQuote();
 
         renderAdminKPIs();
@@ -6793,23 +7497,97 @@
         renderAdminCorridorsTable();
       }
 
+      function getCorridorValidationMessage(field, rawValue) {
+        const str = String(rawValue ?? '').trim();
+        if (field === 'multiplier') {
+          if (str === '') return 'Multiplier is required and must be greater than 1.0×.';
+          const num = Number(str);
+          if (!Number.isFinite(num) || num <= 1.0) {
+            return 'Multiplier must be greater than 1.0× (e.g. 1.05).';
+          }
+          return '';
+        }
+        if (field === 'surcharge') {
+          if (str === '') return 'Surcharge is required ($0 minimum).';
+          const num = Number(str);
+          if (!Number.isFinite(num) || num < 0) {
+            return 'Surcharge cannot be negative ($0 minimum).';
+          }
+          return '';
+        }
+        if (field === 'name') {
+          if (!str) return 'Zone / Corridor name is required.';
+          return '';
+        }
+        if (field === 'etaDays' || field === 'transitDays') {
+          if (!str) return 'ETA timeframe is required.';
+          return '';
+        }
+        return '';
+      }
+
+      function validateCorridorInput(inputEl) {
+        if (!inputEl) return true;
+        const field = inputEl.dataset.corField || inputEl.dataset.corValidate || '';
+        const msg = getCorridorValidationMessage(field, inputEl.value);
+        const wrap = inputEl.closest('.corridor-field-wrap');
+        const tooltip = wrap ? wrap.querySelector('.corridor-error-tooltip') : null;
+        if (msg) {
+          inputEl.classList.add('corridor-input-invalid');
+          inputEl.setAttribute('aria-invalid', 'true');
+          if (tooltip) {
+            tooltip.textContent = msg;
+            tooltip.classList.remove('hidden');
+          }
+          return false;
+        }
+        inputEl.classList.remove('corridor-input-invalid');
+        inputEl.removeAttribute('aria-invalid');
+        if (tooltip) {
+          tooltip.textContent = '';
+          tooltip.classList.add('hidden');
+        }
+        return true;
+      }
+
+      function validateCorridorInputs(inputs) {
+        let firstInvalid = null;
+        inputs.forEach((input) => {
+          const ok = validateCorridorInput(input);
+          if (!ok && !firstInvalid) firstInvalid = input;
+        });
+        return firstInvalid;
+      }
+
       function renderAdminCorridorsTable() {
         const tbody = document.getElementById('adm-corridors-tbody');
         if (!tbody) return;
-        const corridors = state.settings?.corridors || DEFAULT_CORRIDORS;
+        const corridors = normalizeCorridorList(state.settings?.corridors || DEFAULT_CORRIDORS);
         tbody.innerHTML = corridors.map((c, idx) => `
           <tr class="hover:bg-[#F8FAFC]">
             <td class="py-2.5 px-4">
-              <input type="text" data-cor-idx="${idx}" data-cor-field="name" value="${esc(c.name)}" class="adm-cor-input w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded" />
-            </td>
-            <td class="py-2.5 px-4 w-32">
-              <input type="number" step="0.05" min="0.5" data-cor-idx="${idx}" data-cor-field="multiplier" value="${Number(c.multiplier)}" class="adm-cor-input w-full px-2.5 py-1.5 text-sm font-mono tabular-nums border border-slate-300 rounded" />
-            </td>
-            <td class="py-2.5 px-4 w-36">
-              <input type="number" step="1" min="0" data-cor-idx="${idx}" data-cor-field="surcharge" value="${Number(c.surcharge || 0)}" class="adm-cor-input w-full px-2.5 py-1.5 text-sm font-mono tabular-nums border border-slate-300 rounded" />
+              <div class="corridor-field-wrap">
+                <input type="text" data-cor-idx="${idx}" data-cor-field="name" oninput="App.validateCorridorInput(this)" onblur="App.validateCorridorInput(this)" value="${esc(c.name)}" class="adm-cor-input w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded" />
+                <div role="tooltip" class="corridor-error-tooltip hidden"></div>
+              </div>
             </td>
             <td class="py-2.5 px-4 w-36">
-              <input type="text" data-cor-idx="${idx}" data-cor-field="transitDays" value="${esc(c.transitDays || '3–5 Days')}" class="adm-cor-input w-full px-2.5 py-1.5 text-sm border border-slate-300 rounded" />
+              <div class="corridor-field-wrap">
+                <input type="number" step="0.05" min="1.01" data-cor-idx="${idx}" data-cor-field="multiplier" oninput="App.validateCorridorInput(this)" onblur="App.validateCorridorInput(this)" value="${Number(c.multiplier)}" class="adm-cor-input w-full px-2.5 py-1.5 text-sm font-mono tabular-nums border border-slate-300 rounded" />
+                <div role="tooltip" class="corridor-error-tooltip hidden"></div>
+              </div>
+            </td>
+            <td class="py-2.5 px-4 w-40">
+              <div class="corridor-field-wrap">
+                <input type="number" step="1" min="0" data-cor-idx="${idx}" data-cor-field="surcharge" oninput="App.validateCorridorInput(this)" onblur="App.validateCorridorInput(this)" value="${Number(c.surcharge || 0)}" class="adm-cor-input w-full px-2.5 py-1.5 text-sm font-mono tabular-nums border border-slate-300 rounded" />
+                <div role="tooltip" class="corridor-error-tooltip hidden"></div>
+              </div>
+            </td>
+            <td class="py-2.5 px-4 w-36">
+              <div class="corridor-field-wrap">
+                <input type="text" data-cor-idx="${idx}" data-cor-field="etaDays" oninput="App.validateCorridorInput(this)" onblur="App.validateCorridorInput(this)" value="${esc(c.etaDays || c.transitDays || '3–5 Days')}" class="adm-cor-input w-full px-2.5 py-1.5 text-sm font-mono border border-slate-300 rounded" />
+                <div role="tooltip" class="corridor-error-tooltip hidden"></div>
+              </div>
             </td>
             <td class="py-2.5 px-4 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
@@ -6822,6 +7600,14 @@
       }
 
       async function saveAdminPricingMatrix() {
+        const corridorInputs = Array.from(document.querySelectorAll('.adm-cor-input'));
+        const firstInvalid = validateCorridorInputs(corridorInputs);
+        if (firstInvalid) {
+          firstInvalid.focus();
+          toast('Fix corridor validation errors (multiplier > 1.0, surcharge >= $0) before saving.', 'error');
+          return;
+        }
+
         const updated = JSON.parse(JSON.stringify(state.rates));
         document.querySelectorAll('.adm-rate-input').forEach((input) => {
           const mode = input.dataset.admRateMode;
@@ -6842,24 +7628,29 @@
         }
 
         // Also persist any edited corridor rows
-        const corridors = JSON.parse(JSON.stringify(state.settings?.corridors || DEFAULT_CORRIDORS));
-        document.querySelectorAll('.adm-cor-input').forEach((input) => {
+        const corridors = normalizeCorridorList(state.settings?.corridors || DEFAULT_CORRIDORS);
+        corridorInputs.forEach((input) => {
           const idx = Number(input.dataset.corIdx);
           const field = input.dataset.corField;
           if (!corridors[idx] || !field) return;
           if (field === 'multiplier' || field === 'surcharge') {
             const num = parseFloat(input.value);
-            if (!isNaN(num) && num >= 0) corridors[idx][field] = num;
+            if (!isNaN(num)) corridors[idx][field] = num;
+          } else if (field === 'etaDays' || field === 'transitDays') {
+            const val = input.value.trim() || '3–5 Days';
+            corridors[idx].etaDays = val;
+            corridors[idx].transitDays = val;
           } else {
             corridors[idx][field] = input.value.trim();
           }
         });
 
-        const nextSettings = { ...state.settings, key: 'company', corridors };
+        const nextSettings = { ...state.settings, key: 'company', corridors: normalizeCorridorList(corridors) };
         await CourierStore.saveSettings(nextSettings);
         await reloadData();
 
         populateCorridorSelects();
+        renderAdminCorridorsTable();
         updatePublicQuote();
         updateCreateQuote();
         updateAdminCreateQuote();
@@ -6871,7 +7662,7 @@
         for (const r of DEFAULT_RATES) {
           await CourierStore.saveRate(JSON.parse(JSON.stringify(r)));
         }
-        const nextSettings = { ...state.settings, key: 'company', corridors: JSON.parse(JSON.stringify(DEFAULT_CORRIDORS)) };
+        const nextSettings = { ...state.settings, key: 'company', corridors: normalizeCorridorList(DEFAULT_CORRIDORS) };
         await CourierStore.saveSettings(nextSettings);
         await reloadData();
         populateCorridorSelects();
@@ -6885,15 +7676,27 @@
 
       async function handleAddCorridor(e) {
         e.preventDefault();
+        const addInputs = [
+          document.getElementById('adm-cor-name'),
+          document.getElementById('adm-cor-mult'),
+          document.getElementById('adm-cor-surcharge'),
+          document.getElementById('adm-cor-transit')
+        ].filter(Boolean);
+        const firstInvalid = validateCorridorInputs(addInputs);
+        if (firstInvalid) {
+          firstInvalid.focus();
+          toast('Please fix corridor validation errors before adding.', 'error');
+          return;
+        }
+
         const name = document.getElementById('adm-cor-name').value.trim();
         const multiplier = parseFloat(document.getElementById('adm-cor-mult').value);
-        const surcharge = parseFloat(document.getElementById('adm-cor-surcharge').value) || 0;
-        const transitDays = document.getElementById('adm-cor-transit').value.trim() || '3–5 Days';
-        if (!name || isNaN(multiplier) || multiplier <= 0) return;
+        const surcharge = parseFloat(document.getElementById('adm-cor-surcharge').value);
+        const etaDays = document.getElementById('adm-cor-transit').value.trim();
 
         const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Math.floor(100 + Math.random() * 900);
-        const corridors = JSON.parse(JSON.stringify(state.settings?.corridors || DEFAULT_CORRIDORS));
-        corridors.push({ id, name, multiplier, surcharge, transitDays });
+        const corridors = normalizeCorridorList(state.settings?.corridors || DEFAULT_CORRIDORS);
+        corridors.push({ id, name, multiplier, surcharge, etaDays, transitDays: etaDays });
 
         const nextSettings = { ...state.settings, key: 'company', corridors };
         await CourierStore.saveSettings(nextSettings);
@@ -6901,37 +7704,55 @@
         document.getElementById('adm-add-corridor-form').reset();
         document.getElementById('adm-cor-mult').value = '1.50';
         document.getElementById('adm-cor-surcharge').value = '25';
+        addInputs.forEach((inp) => validateCorridorInput(inp));
         populateCorridorSelects();
         renderAdminCorridorsTable();
-        renderAdminKPIs();
-        toast(`Corridor "${name}" added.`);
-      }
-
-      async function saveCorridorRow(idx) {
-        const corridors = JSON.parse(JSON.stringify(state.settings?.corridors || DEFAULT_CORRIDORS));
-        if (!corridors[idx]) return;
-        document.querySelectorAll(`.adm-cor-input[data-cor-idx="${idx}"]`).forEach((input) => {
-          const field = input.dataset.corField;
-          if (field === 'multiplier' || field === 'surcharge') {
-            const num = parseFloat(input.value);
-            if (!isNaN(num) && num >= 0) corridors[idx][field] = num;
-          } else {
-            corridors[idx][field] = input.value.trim();
-          }
-        });
-
-        const nextSettings = { ...state.settings, key: 'company', corridors };
-        await CourierStore.saveSettings(nextSettings);
-        await reloadData();
-        populateCorridorSelects();
         updatePublicQuote();
         updateCreateQuote();
         updateAdminCreateQuote();
+        renderAdminKPIs();
+        toast(`Corridor "${name}" added and synced to all booking forms.`);
+      }
+
+      async function saveCorridorRow(idx) {
+        const corridors = normalizeCorridorList(state.settings?.corridors || DEFAULT_CORRIDORS);
+        if (!corridors[idx]) return;
+        const rowInputs = Array.from(document.querySelectorAll(`.adm-cor-input[data-cor-idx="${idx}"]`));
+        const firstInvalid = validateCorridorInputs(rowInputs);
+        if (firstInvalid) {
+          firstInvalid.focus();
+          toast('Multiplier must be greater than 1.0× and surcharge cannot be negative.', 'error');
+          return;
+        }
+
+        rowInputs.forEach((input) => {
+          const field = input.dataset.corField;
+          if (field === 'multiplier' || field === 'surcharge') {
+            const num = parseFloat(input.value);
+            if (!isNaN(num)) corridors[idx][field] = num;
+          } else if (field === 'etaDays' || field === 'transitDays') {
+            const val = input.value.trim() || '3–5 Days';
+            corridors[idx].etaDays = val;
+            corridors[idx].transitDays = val;
+          } else {
+            corridors[idx][field] = input.value.trim() || corridors[idx][field];
+          }
+        });
+
+        const nextSettings = { ...state.settings, key: 'company', corridors: normalizeCorridorList(corridors) };
+        await CourierStore.saveSettings(nextSettings);
+        await reloadData();
+        populateCorridorSelects();
+        renderAdminCorridorsTable();
+        updatePublicQuote();
+        updateCreateQuote();
+        updateAdminCreateQuote();
+        renderAdminKPIs();
         toast(`Corridor "${corridors[idx].name}" updated.`);
       }
 
       function deleteCorridorRow(idx) {
-        const corridors = JSON.parse(JSON.stringify(state.settings?.corridors || DEFAULT_CORRIDORS));
+        const corridors = normalizeCorridorList(state.settings?.corridors || DEFAULT_CORRIDORS);
         if (corridors.length <= 1) {
           toast('At least one location corridor must remain active.', 'error');
           return;
@@ -6944,7 +7765,7 @@
           'Delete Corridor',
           async () => {
             corridors.splice(idx, 1);
-            const nextSettings = { ...state.settings, key: 'company', corridors };
+            const nextSettings = { ...state.settings, key: 'company', corridors: normalizeCorridorList(corridors) };
             await CourierStore.saveSettings(nextSettings);
             await reloadData();
             populateCorridorSelects();
@@ -6952,6 +7773,7 @@
             renderAdminKPIs();
             updatePublicQuote();
             updateCreateQuote();
+            updateAdminCreateQuote();
             toast(`Corridor "${target.name}" deleted.`);
           }
         );
@@ -7063,13 +7885,23 @@
         toast('Payment gateway configuration saved.');
       }
 
-      /* -------------------- Admin Section 5: Branding, Logo & SMTP -------------------- */
+      /* -------------------- Admin Section 5: Branding, Logo, Contact & SMTP -------------------- */
       function populateAdminBrandingAndSmtp() {
         const st = state.settings || SEED_SETTINGS;
         document.getElementById('brd-company-name').value = st.companyName || '';
         document.getElementById('brd-support-email').value = st.supportEmail || '';
         document.getElementById('brd-support-phone').value = st.supportPhone || '';
         document.getElementById('brd-hq-address').value = st.hqAddress || '';
+
+        const contactEmailInput = document.getElementById('brd-contact-email');
+        if (contactEmailInput) contactEmailInput.value = st.contactRecipientEmail || st.supportEmail || SEED_SETTINGS.contactRecipientEmail;
+        const contactSubjectInput = document.getElementById('brd-contact-subject');
+        if (contactSubjectInput) contactSubjectInput.value = st.contactSubjectPrefix || SEED_SETTINGS.contactSubjectPrefix;
+        const caHubInput = document.getElementById('brd-ca-hub');
+        if (caHubInput) caHubInput.value = st.californiaHubAddress || SEED_SETTINGS.californiaHubAddress;
+        const dubaiHubInput = document.getElementById('brd-dubai-hub');
+        if (dubaiHubInput) dubaiHubInput.value = st.dubaiHubAddress || SEED_SETTINGS.dubaiHubAddress;
+
         applyBrandingUI();
 
         const smtp = st.smtp || SEED_SETTINGS.smtp;
@@ -7130,6 +7962,27 @@
         await reloadData();
         applyBrandingUI();
         toast('Site branding details updated across headers, slips, and invoices.');
+      }
+
+      async function handleSaveContactSettings(e) {
+        e.preventDefault();
+        const contactRecipientEmail = document.getElementById('brd-contact-email').value.trim();
+        const contactSubjectPrefix = document.getElementById('brd-contact-subject').value.trim() || SEED_SETTINGS.contactSubjectPrefix;
+        const californiaHubAddress = document.getElementById('brd-ca-hub').value.trim() || SEED_SETTINGS.californiaHubAddress;
+        const dubaiHubAddress = document.getElementById('brd-dubai-hub').value.trim() || SEED_SETTINGS.dubaiHubAddress;
+
+        const nextSettings = {
+          ...state.settings,
+          key: 'company',
+          contactRecipientEmail,
+          contactSubjectPrefix,
+          californiaHubAddress,
+          dubaiHubAddress
+        };
+        await CourierStore.saveSettings(nextSettings);
+        await reloadData();
+        applyBrandingUI();
+        toast('Contact recipient email and hub addresses saved.');
       }
 
       async function handleSaveSmtpSettings(e) {
@@ -7218,6 +8071,7 @@
         switchSection,
         handlePublicTrackSubmit,
         trackById,
+        selectTrackingMilestone,
         setPublicCalcMode,
         updatePublicQuote,
         proceedToBookFromPublicQuote,
@@ -7275,6 +8129,7 @@
         renderAdminPricingMatrix,
         saveAdminPricingMatrix,
         resetAdminPricingDefaults,
+        validateCorridorInput,
         handleAddCorridor,
         saveCorridorRow,
         deleteCorridorRow,
@@ -7282,8 +8137,12 @@
         handleBrandingLogoUpload,
         resetDefaultBrandLogo,
         handleSaveBranding,
+        handleSaveContactSettings,
         handleSaveSmtpSettings,
         handleSaveAdminCredentials,
+        openContactModal,
+        handleContactFormSubmit,
+        copyContactRecipientEmail,
         syncCloudNow,
         resolveConflictOverwrite,
         resolveConflictRefresh
@@ -7293,7 +8152,7 @@
     // Close modals cleanly on Escape key
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['auth-modal', 'codes-modal', 'doc-modal', 'admin-update-modal', 'confirm-modal'].forEach((id) => App.closeModal(id));
+        ['auth-modal', 'codes-modal', 'doc-modal', 'admin-update-modal', 'contact-modal', 'confirm-modal'].forEach((id) => App.closeModal(id));
       }
     });
 
